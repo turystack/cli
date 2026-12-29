@@ -723,8 +723,8 @@ both, with
 the deploy workflows are rendered from it too, for the \`stages\` it declares:
 **Main** (a push to \`main\`: the checks, every app built once and kept by
 commit, then the deploy to \`dev\` and E2E Smoke when \`dev\` is a stage),
-**Release** (a \`v*\` tag: the same artifacts to each other stage in turn,
-an approval, then \`prd\`), **Nightly** (every project, and a
+**Release** (by hand, with a version: the same artifacts to each other stage
+in turn, then \`prd\`), **Nightly** (every project, and a
 Discord notice on failure) and **Rollback** (by hand, per stage: the previous
 artifacts). The blueprint is the exception: Amplify builds it per stage, from
 the very commit each workflow names. \`pnpm pipeline:check\` fails when an app the pipeline deploys
@@ -739,7 +739,7 @@ that is missing only turns its channel off.
 | Channel | Secret | What it gets |
 |---|---|---|
 | \`#production\` | \`DISCORD_WEBHOOK_PRODUCTION\` | a failed smoke, version or rollback |
-| \`#deploys\` | \`DISCORD_WEBHOOK_DEPLOYS\` | a version waiting, published or rolled back |
+| \`#deploys\` | \`DISCORD_WEBHOOK_DEPLOYS\` | \`main\` ready for production, a version published or rolled back |
 | \`#pipeline\` | \`DISCORD_WEBHOOK_PIPELINE\` | a failed pull request, \`main\` broken or back, the night |
 | \`#alerts\` | \`DISCORD_WEBHOOK_ALERTS\` | the alarms of each stage |
 | \`#budget\` | \`DISCORD_WEBHOOK_BUDGET\` | what the AWS account spends |

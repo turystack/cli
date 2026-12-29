@@ -53,7 +53,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/infra': {
     directory: 'infra',
-    version: '1.3.0',
+    version: '2.0.0',
   },
   '@turystack/native-i18n': {
     directory: 'native-i18n',
@@ -167,7 +167,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/pipeline': {
     directory: 'pipeline',
-    version: '1.3.0',
+    version: '2.0.1',
   },
   '@turystack/proof-mode-gates': {
     directory: 'proof-mode-gates',
