@@ -53,7 +53,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/infra': {
     directory: 'infra',
-    version: '2.0.0',
+    version: '2.0.1',
   },
   '@turystack/native-i18n': {
     directory: 'native-i18n',
@@ -94,7 +94,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/nestjs-events': {
     directory: 'nestjs-events',
-    version: '3.2.1',
+    version: '3.2.2',
   },
   '@turystack/nestjs-http': {
     directory: 'nestjs-http',
