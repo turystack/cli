@@ -12,7 +12,7 @@ import type { GeneratedFiles } from '../../../workspace/fs.js'
 import type { SupportedLocale } from '../../../workspace/locales.js'
 import { type Features, translationProviderOf } from '../questions/features.js'
 import { auditWorkerSources } from './audit.js'
-import { generateApiI18nFiles } from './i18n.js'
+import { generateWorkersI18nFiles } from './i18n.js'
 import {
   localBusName,
   renderWorkersLocalEnv,
@@ -353,7 +353,7 @@ verified — in the SES sandbox, only to verified addresses. Without
     },`
 
   return {
-    ...generateApiI18nFiles({
+    ...generateWorkersI18nFiles({
       baseLocale: context.baseLocale,
       features: context.features,
       locales: context.locales,

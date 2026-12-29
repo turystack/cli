@@ -27,7 +27,7 @@ import { REDIS_ENV } from '../../add/redis/redis-template.js'
 import type { Features } from '../questions/features.js'
 import { E2E_SCRIPTS, generateApiE2eFiles } from './api-e2e.js'
 import { resolveTree } from './conditions.js'
-import { generateApiI18nFiles } from './i18n.js'
+import { generateApiI18nFiles, generateNoticeSubjects } from './i18n.js'
 import { iamApiSources } from './iam/api-sources.js'
 import {
   generateIdempotencyFiles,
@@ -1711,7 +1711,7 @@ ${serverless ? '├── serverless.ts               the same app cut into Lamb
 │   └── <resource>.controller.contract.ts   defineRoute of each route, its request and response
 │                                           (.pick() of the entities), its mocks, and the
 │                                           codes it answers from the domain's catalogue
-├── i18n/                       what the API says to a person, per locale
+├── i18n/                       the locales a person can have; no text lives here
 ${notices ? '├── notifications/              which notice routes each audience serves, and where they are kept\n' : ''}├── idempotency/                a creation repeated with its Idempotency-Key answers the first result
 ├── storage/storage.contexts.ts each kind of file a person sends: its types, its size, who may send it
 └── testing/                    the test audience's factories: a run's ${company ? 'tenant' : 'customer'} and operator
@@ -1834,12 +1834,11 @@ out of itself: its \`session/session.controller.ts\` hands the request to
 refresh token and expire both cookies, and ends the session the access token
 names when the refresh token ended none.
 
-\`src/i18n/\` holds what the API says to a person — emails — one folder per
-locale (${context.locales.map((locale) => `\`${locale}\``).join(', ')}): \`email\`, the layout every e-mail wears
-(the test banner off prd, the signature), and one namespace per domain that
-sends text, born with its first message. Errors are never translated here:
-they leave as codes, and each app words them. The same module resolves the
-locale an account is stored with, from \`Accept-Language\` when the account opens and from
+The API writes no text to a person: it queues each notice, and errors leave as
+codes, which each app words. The words of the e-mails are in
+\`apps/workers/src/i18n/\`, one folder per locale (${context.locales.map((locale) => `\`${locale}\``).join(', ')}).
+Here \`src/i18n/index.ts\` is only the list of locales: it resolves the one an
+account is stored with, from \`Accept-Language\` when the account opens and from
 the profile on a change.
 
 ## Idempotency
@@ -2014,6 +2013,9 @@ export default mergeConfig(
     files,
     generateApiI18nFiles({
       baseLocale: context.baseLocale,
+      locales: context.locales,
+    }),
+    generateNoticeSubjects({
       features: context.features,
       locales: context.locales,
     }),

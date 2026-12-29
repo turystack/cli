@@ -23,14 +23,14 @@ import {
 
 import { clientRedirectUri } from '__SCOPE__/oauth-clients'
 
+// turystack:if sign_in_password
+import { PASSWORD } from './harness.constants.js'
+// turystack:end
 // turystack:if notice_email && email_required
-import { type Messages, messages } from '@/i18n/index.js'
-
+import { NOTICE_SUBJECTS } from './notice-subjects.constants.js'
 // turystack:end
 
 // turystack:if sign_in_password
-import { PASSWORD } from './harness.constants.js'
-
 export { cookiesOf, PASSWORD }
 // turystack:else
 export { cookiesOf }
@@ -190,11 +190,10 @@ export function deliveredTo<TKind extends IamMessage['kind']>(
  */
 export function noticeTo(
   to: string,
-  notice: keyof Messages['iam']['emails'],
+  notice: keyof typeof NOTICE_SUBJECTS,
 ): Promise<TestMessage | undefined> {
-  const subjects = Object.values(messages).map(
-    ({ iam }) =>
-      new RegExp(`^${iam.emails[notice].subject.replaceAll(/\{\w+\}/gu, '.+')}$`, 'u'),
+  const subjects = NOTICE_SUBJECTS[notice].map(
+    (subject) => new RegExp(`^${subject.replaceAll(/\{\w+\}/gu, '.+')}$`, 'u'),
   )
 
   return eventually(

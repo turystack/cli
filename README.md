@@ -110,7 +110,7 @@ The locales are `pt-br`, `en`, `es`, `fr`, `de` and `it`. `pt-BR` and `pt_BR`
 are read as `pt-br`; a locale the CLI has no translations
 for is refused. The base is the first locale listed.
 
-Every app is born translated, on use-intl, with `src/i18n/<locale>/` per
+Every web app and the workers, who send the e-mails, are born translated, on use-intl, with `src/i18n/<locale>/` per
 locale and the base `as const`, so another locale missing a key fails `tsc`.
 
 - **Web apps** translate an API error by its `code`, and the prefix of the

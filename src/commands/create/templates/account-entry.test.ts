@@ -459,7 +459,7 @@ describe.each([
         'domains/iam/src/orchestrators/user/reset-password/reset-password.orchestrator.ts'
       ],
     ).toContain('verifyUserContactUseCase')
-    expect(files['apps/api/src/i18n/pt-br/iam/index.ts']).toContain(
+    expect(files['apps/workers/src/i18n/pt-br/iam/index.ts']).toContain(
       'Sua conta está pronta',
     )
   })

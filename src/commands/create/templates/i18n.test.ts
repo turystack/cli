@@ -16,6 +16,7 @@ import {
   FRAMEWORK_ERROR_CODES,
   generateApiI18nFiles,
   generateWebI18nFiles,
+  generateWorkersI18nFiles,
   isReservedNamespace,
   LOCAL_WEB_NAMESPACES,
   namespaceRegistration,
@@ -839,7 +840,27 @@ describe('renderMessageTree', () => {
 })
 
 describe('generateApiI18nFiles', () => {
-  const files = generateApiI18nFiles({
+  it('lists the locales and holds no text', () => {
+    const files = generateApiI18nFiles({
+      baseLocale: 'en',
+      locales: [
+        'en',
+        'pt-br',
+      ],
+    })
+
+    expect(Object.keys(files)).toEqual([
+      'src/i18n/index.ts',
+    ])
+    expect(files['src/i18n/index.ts']).toContain(
+      "export const baseLocale = 'en'",
+    )
+    expect(files['src/i18n/index.ts']).toContain("  'pt-br': {},")
+  })
+})
+
+describe('generateWorkersI18nFiles', () => {
+  const files = generateWorkersI18nFiles({
     baseLocale: 'en',
     features: DEFAULT_FEATURES,
     locales: [
@@ -848,7 +869,7 @@ describe('generateApiI18nFiles', () => {
     ],
   })
 
-  /** The API translates only what it sends to a person: what IAM emails. */
+  /** The workers translate only what they send to a person: what IAM emails. */
   it('holds the words of what IAM emails, the base as the contract', () => {
     expect(files['src/i18n/en/iam/index.ts']).toContain(
       "subject: 'You are invited to {organization}',",
@@ -1010,8 +1031,8 @@ function everyMessage(locale: SupportedLocale): Map<string, string> {
   }
 
   add(
-    'api',
-    generateApiI18nFiles({
+    'workers',
+    generateWorkersI18nFiles({
       baseLocale: 'en',
       features: DEFAULT_FEATURES,
       locales: ALL_LOCALES,
@@ -1183,7 +1204,7 @@ describe('the messages of every locale', () => {
 
 describe('the e-mails of data of people alone', () => {
   it('invite to the team, naming no organization, in every language', () => {
-    const files = generateApiI18nFiles({
+    const files = generateWorkersI18nFiles({
       baseLocale: 'en',
       features: featuresOf({
         tenancy: 'users',

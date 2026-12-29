@@ -3024,14 +3024,94 @@ export const EMAIL_LAYOUT_COPY: CopyTree = {
 }
 
 /**
- * The API's `src/i18n`, in the same layout as a web app's.
+ * The API's `src/i18n`: the locales a person can have, and no text.
  *
- * The API translates only what it sends to a person — an email — so its
- * namespaces are `email`, the layout every e-mail wears, and `iam`, the words
- * of the e-mails IAM sends. The
- * locale a person is stored with is resolved through the module too.
+ * The API resolves the locale an account is stored with and queues each
+ * notice; the workers translate and send it (`PRJ-23`).
  */
 export function generateApiI18nFiles(context: {
+  baseLocale: SupportedLocale
+  locales: readonly SupportedLocale[]
+}): GeneratedFiles {
+  const entries = context.locales
+    .map((locale) => {
+      const identifier = localeIdentifier(locale)
+
+      return identifier === locale
+        ? `  ${locale}: {},`
+        : `  ${quote(locale)}: {},`
+    })
+    .join('\n')
+
+  return {
+    'src/i18n/index.ts': `export const locales = ${literalList(context.locales)} as const
+
+export const baseLocale = ${quote(context.baseLocale)}
+
+/** Empty on purpose: the words of what is sent to a person are in \`apps/workers/src/i18n\`. */
+export const messages = {
+${entries}
+}
+`,
+  }
+}
+
+/** The notices the API's E2E tests look for in the mailbox. */
+const NOTICES_UNDER_TEST = [
+  'organizationSuspended',
+  'passwordChanged',
+]
+
+/**
+ * The subjects those notices arrive with, in every locale: a notice is found
+ * in the run's mailbox by its subject, and its words belong to the workers.
+ */
+export function generateNoticeSubjects(context: {
+  features: Features
+  locales: readonly SupportedLocale[]
+}): GeneratedFiles {
+  const reachesByEmail =
+    context.features.has('notice_email') &&
+    context.features.has('email_required')
+
+  if (!reachesByEmail) {
+    return {}
+  }
+
+  const emails = iamEmailCopyOf(context.features).emails as Record<
+    string,
+    {
+      subject: Copy
+    }
+  >
+  const entries = NOTICES_UNDER_TEST.filter((notice) => notice in emails).map(
+    (notice) =>
+      `  ${notice}: ${literalList(
+        context.locales.map((locale) => emails[notice]?.subject[locale] ?? ''),
+      ).replaceAll('\n', '\n  ')},`,
+  )
+
+  if (entries.length === 0) {
+    return {}
+  }
+
+  return {
+    'e2e/support/notice-subjects.constants.ts': `/** The subject of each notice, in every locale: the words of \`apps/workers/src/i18n\`. */
+export const NOTICE_SUBJECTS = {
+${entries.join('\n')}
+} as const
+`,
+  }
+}
+
+/**
+ * The workers' `src/i18n`, in the same layout as a web app's.
+ *
+ * The workers translate only what they send to a person — an email — so the
+ * namespaces are `email`, the layout every e-mail wears, and `iam`, the words
+ * of the e-mails IAM sends.
+ */
+export function generateWorkersI18nFiles(context: {
   baseLocale: SupportedLocale
   features: Features
   locales: readonly SupportedLocale[]
@@ -3090,7 +3170,7 @@ export type Locale = (typeof locales)[number]
 
 export type Messages = typeof ${base}
 
-/** The API bundles every locale: one object, keyed as \`locales\` spells them. */
+/** The workers bundle every locale: one object, keyed as \`locales\` spells them. */
 export const messages = {
 ${entries}
 }
