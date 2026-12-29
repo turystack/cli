@@ -1,0 +1,81 @@
+{/* turystack:file-if sign_in_social */}
+---
+title: User social identity
+description: Uma linha por conta social.
+---
+
+Uma linha é a conta de um provedor vinculada a uma pessoa. A tabela é `iam_user_social_identity`.
+
+Regras de negócio em [`user_social_identity`](/domains/iam/user_social_identity).
+
+**Prefixo do id:** `usi`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `user_social_identity_id` | `text` | não | Id prefixado `usi_…`, gerado no insert. |
+| `user_id` | `text` → `iam_user` | não | De quem é a conta. |
+| `provider` | `text` | não | Ver Enums. |
+| `provider_user_id` | `text` | não | Id da pessoa no provedor: é ele que identifica. |
+| `provider_email` | `text` | sim | E-mail que o provedor informou. |
+| `last_used_at` | `timestamptz` | sim | Última entrada por este provedor. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+
+**Únicos:** `(provider, provider_user_id)`.
+
+## Relacionamentos
+
+- `iam_user` — a pessoa; excluída a linha dela, as vinculadas saem junto.
+
+Desvincular apaga a linha: a tabela não tem `deleted_at`.
+
+## Enums
+
+### `provider`
+
+| Valor | Quando |
+|---|---|
+{/* turystack:if sign_in_apple */}
+| `apple` | Conta Apple. |
+{/* turystack:end */}
+{/* turystack:if sign_in_google */}
+| `google` | Conta Google. |
+{/* turystack:end */}
+{/* turystack:if sign_in_facebook */}
+| `facebook` | Conta Facebook. |
+{/* turystack:end */}
+{/* turystack:if sign_in_microsoft */}
+| `microsoft` | Conta Microsoft. |
+{/* turystack:end */}
+
+## Exemplo
+
+```json
+{
+  "user_social_identity_id": "usi_00UTbTGAT02vptbQdLyYx7M8",
+  "user_id": "usr_00UTbTGAj02vptbQdLyYx7M8",
+{/* turystack:if sign_in_apple */}
+  "provider": "apple",
+{/* turystack:end */}
+{/* turystack:if sign_in_google && !sign_in_apple */}
+  "provider": "google",
+{/* turystack:end */}
+{/* turystack:if sign_in_facebook && !sign_in_apple && !sign_in_google */}
+  "provider": "facebook",
+{/* turystack:end */}
+{/* turystack:if sign_in_microsoft && !sign_in_apple && !sign_in_google && !sign_in_facebook */}
+  "provider": "microsoft",
+{/* turystack:end */}
+  "provider_user_id": "104729350178264519302",
+  "provider_email": "ana@exemplo.com",
+  "last_used_at": "2026-11-01T14:20:02.000Z",
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8"
+}
+```

@@ -1,0 +1,123 @@
+---
+title: Excluir a conta
+description: A própria conta, sem volta.
+---
+{/* turystack:if company */}
+
+Excluir a própria conta passa por `user`, `membership` e `session`, numa transação só.
+{/* turystack:else */}
+
+Excluir a própria conta passa por `user`, `user_role` e `session`, numa transação só.
+{/* turystack:end */}
+
+<Mermaid chart={`sequenceDiagram
+  participant P as Pessoa
+  participant A as App
+  participant API as apps/api
+  A->>API: GET profile/impact
+  API-->>A: O que sai junto e o que impede
+  P->>A: Confirma
+  A->>API: POST profile:delete-account
+  Note over API: conta, papéis e sessões encerrados
+  API-->>A: Conta excluída`} />
+
+```json filename="Exemplo · GET /api/v1/__PERSON_AUDIENCE__/profile/impact?action=delete_account"
+{
+  "action": "delete_account",
+  "blocking": [],
+  "impacted": [
+    {
+      "kind": "session",
+      "count": 1,
+      "sample": [
+        {
+          "id": "ses_00UTbTz3Q02vbMIZo4Vbukdc",
+          "label": "Chrome · macOS"
+        }
+      ]
+    }
+  ],
+  "notice": null,
+  "reversible": false
+}
+```
+
+## Passos
+
+1. A API diz o que a exclusão alcança e o que a impede.
+{/* turystack:if company */}
+2. Os vínculos da pessoa são removidos; o último dono ou operador é recusado (`IAM-18`).
+{/* turystack:else */}
+2. Os papéis da pessoa são removidos; o último operador é recusado (`IAM-18`).
+{/* turystack:end */}
+3. A conta ganha `deleted_at` (`IAM-19`).
+4. Todas as sessões são encerradas, com o motivo `account_deleted`.
+
+## Excluir a conta
+
+`POST profile:delete-account`, em qualquer app em que a pessoa entra.
+
+**Impacto**
+
+| Alcança | Como |
+|---|---|
+{/* turystack:if company */}
+| `organization` | a pessoa deixa cada organização em que está |
+{/* turystack:end */}
+| `session` | todas as sessões são encerradas |
+
+Reversível: não.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+{/* turystack:if company */}
+| É o último dono de uma organização | `iam.last_owner` |
+{/* turystack:end */}
+| É o último operador da plataforma | `iam.last_operator` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.user_deleted`, e um por registro que sai junto |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `user_deleted`, e uma linha por registro que sai junto. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+{/* turystack:if company */}
+| `IAM-18` | Quem é o último dono ou o último operador não exclui a própria conta. |
+{/* turystack:else */}
+| `IAM-18` | O último operador da plataforma não exclui a própria conta. |
+{/* turystack:end */}
+| `IAM-19` | Excluir não apaga os dados: a linha fica, com `deleted_at`. |
+{/* turystack:if email || phone */}
+
+O contato da conta excluída não serve para abrir outra (`IAM-2`).
+{/* turystack:end */}
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+{/* turystack:if company */}
+| É o último dono de uma organização | `iam.last_owner` |
+{/* turystack:end */}
+| É o último operador da plataforma | `iam.last_operator` |
+
+## Critérios de aceite
+
+{/* turystack:if company */}
+- `IAM-AC-23` — dado o último dono de uma organização, quando ele exclui a conta, então `iam.last_owner`.
+{/* turystack:end */}
+- `IAM-AC-24` — dado o último operador, quando ele exclui a conta, então `iam.last_operator`.

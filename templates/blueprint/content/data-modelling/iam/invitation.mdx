@@ -1,0 +1,150 @@
+---
+title: Invitation
+description: Uma linha por convite.
+---
+{/* turystack:if company */}
+
+Uma linha é um convite para uma pessoa entrar numa organização. A tabela é `iam_invitation`.
+{/* turystack:else */}
+
+Uma linha é um convite para uma pessoa entrar na equipe da plataforma. A tabela é `iam_invitation`.
+{/* turystack:end */}
+
+Regras de negócio em [`invitation`](/domains/iam/invitation).
+
+**Prefixo do id:** `ivt`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `invitation_id` | `text` | não | Id prefixado `ivt_…`, gerado no insert. |
+{/* turystack:if company */}
+| `organization_id` | `text` → `iam_organization` | não | Organização em que se entra. |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| `workspace_id` | `text` → `iam_workspace` | sim | Nulo: a organização inteira. |
+{/* turystack:end */}
+| `role_id` | `text` → `iam_role` | não | O papel que a pessoa vai ter. |
+| `user_id` | `text` → `iam_user` | sim | Nulo até aceitar; depois, quem aceitou. |
+{/* turystack:if invite_to_email && !invite_to_phone */}
+| `email` | `text` | não | Em minúsculas; não é FK. |
+{/* turystack:end */}
+{/* turystack:if invite_to_email && invite_to_phone */}
+| `email` | `text` | sim | Em minúsculas; não é FK. Nulo quando só há telefone. |
+| `phone` | `text` | sim | E.164; não é FK. Nulo quando só há e-mail. |
+{/* turystack:end */}
+{/* turystack:if invite_to_phone && !invite_to_email */}
+| `phone` | `text` | não | E.164; não é FK. |
+{/* turystack:end */}
+| `token_hash` | `text` | não | SHA-256 do token; o texto puro só existe no link. |
+{/* turystack:if invite_proof && invite_to_email */}
+| `email_proof_hash` | `text` | sim | SHA-256 do que só o link enviado ao e-mail leva. |
+{/* turystack:end */}
+{/* turystack:if invite_proof && invite_to_phone */}
+| `phone_proof_hash` | `text` | sim | SHA-256 do que só o link enviado ao telefone leva. |
+{/* turystack:end */}
+| `status` | `text` | não | Ver Enums. |
+| `expires_at` | `timestamptz` | não | Quando caduca: 7 dias depois do envio ou do reenvio. |
+| `accepted_at` | `timestamptz` | sim | Nulo até aceitar. |
+| `revoked_at` | `timestamptz` | sim | Nulo salvo se revogado. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+
+{/* turystack:if company */}
+{/* turystack:if invite_to_email && !invite_to_phone */}
+**Únicos:** `(organization_id, email) where status = 'pending'` · `(token_hash)`.
+{/* turystack:end */}
+{/* turystack:else */}
+{/* turystack:if invite_to_email && !invite_to_phone */}
+**Únicos:** `(email) where status = 'pending'` · `(token_hash)`.
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if company */}
+{/* turystack:if invite_to_phone && !invite_to_email */}
+**Únicos:** `(organization_id, phone) where status = 'pending'` · `(token_hash)`.
+{/* turystack:end */}
+{/* turystack:else */}
+{/* turystack:if invite_to_phone && !invite_to_email */}
+**Únicos:** `(phone) where status = 'pending'` · `(token_hash)`.
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if company */}
+{/* turystack:if invite_to_email && invite_to_phone */}
+**Únicos:** `(organization_id, email) where status = 'pending'` · `(organization_id, phone) where status = 'pending'` · `(token_hash)`.
+{/* turystack:end */}
+{/* turystack:else */}
+{/* turystack:if invite_to_email && invite_to_phone */}
+**Únicos:** `(email) where status = 'pending'` · `(phone) where status = 'pending'` · `(token_hash)`.
+{/* turystack:end */}
+{/* turystack:end */}
+
+## Relacionamentos
+
+{/* turystack:if company */}
+- `iam_organization` — dona do convite.
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+- `iam_workspace` — opcional; limita o acesso a um local.
+{/* turystack:end */}
+- `iam_role` — o que a pessoa vai poder fazer.
+- `iam_user` — quem aceitou, depois do aceite.
+
+## Enums
+
+### `status`
+
+A leitura mostra `expired` assim que `expires_at` passa, mesmo com `pending` gravado.
+
+| Valor | Quando |
+|---|---|
+| `pending` | Criado, ainda não respondido. |
+| `accepted` | Aceito; `accepted_at` preenchido. |
+| `revoked` | Retirado antes do aceite. |
+| `expired` | Vencido, gravado quando o mesmo contato é convidado de novo. |
+
+## Exemplo
+
+```json
+{
+  "invitation_id": "ivt_00UTlSh6202t8vJ0IY0zmZdo",
+{/* turystack:if company */}
+  "organization_id": "org_00UTbS6uO030GzsnP45TGzmy",
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+  "workspace_id": null,
+{/* turystack:end */}
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm",
+  "user_id": null,
+{/* turystack:if invite_to_email */}
+  "email": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if invite_to_email && invite_to_phone */}
+  "phone": null,
+{/* turystack:end */}
+{/* turystack:if invite_to_phone && !invite_to_email */}
+  "phone": "+5511998877665",
+{/* turystack:end */}
+  "token_hash": "9f2c4e1a7b3d5f6081a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708",
+{/* turystack:if invite_proof && invite_to_email */}
+  "email_proof_hash": null,
+{/* turystack:end */}
+{/* turystack:if invite_proof && invite_to_phone */}
+  "phone_proof_hash": null,
+{/* turystack:end */}
+  "status": "pending",
+  "expires_at": "2026-11-08T14:20:02.000Z",
+  "accepted_at": null,
+  "revoked_at": null,
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "deleted_at": null,
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "deleted_by": null
+}
+```

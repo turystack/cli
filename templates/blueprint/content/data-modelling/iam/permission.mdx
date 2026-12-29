@@ -1,0 +1,54 @@
+---
+title: Permission
+description: Uma linha por permissão.
+---
+
+Uma linha é uma permissão do catálogo, escrita pelo seed. A tabela é `iam_permission`.
+
+Regras de negócio em [`role`](/domains/iam/role).
+
+**Prefixo do id:** `prm`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `permission_id` | `text` | não | Id prefixado `prm_…`, gerado no insert. |
+| `key` | `text` | não | `<audience>:<recurso>.<ação>`. |
+| `audience` | `text` | não | Audience em que a chave vale. Ver Enums. |
+| `description` | `text` | não | O que a chave libera. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+
+**Únicos:** `(key)`.
+
+## Relacionamentos
+
+Nenhuma chave estrangeira. `iam_role_permission` aponta para ela.
+
+## Enums
+
+### `audience`
+
+| Valor | Quando |
+|---|---|
+| `auth` | Entrada, sem ninguém identificado. Nenhuma chave usa. |
+{/* turystack:if company */}
+| `console` | O app da organização. |
+{/* turystack:else */}
+| `customer` | O app do cliente. |
+{/* turystack:end */}
+| `backoffice` | O app da equipe da plataforma. |
+
+## Exemplo
+
+```json
+{
+  "permission_id": "prm_00UTbRf9702sxuabjI9LW0v2",
+  "key": "backoffice:role.create",
+  "audience": "backoffice",
+  "description": "Create a role.",
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z"
+}
+```

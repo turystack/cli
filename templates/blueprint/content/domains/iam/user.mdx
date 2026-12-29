@@ -1,0 +1,323 @@
+---
+title: User
+description: Perfil e contatos da pessoa.
+---
+
+Um `user` é a conta de uma pessoa. A mesma conta entra em todos os apps do produto (`IAM-1`).
+
+Dono: `iam_user`.
+
+Modelagem: [`user`](/data-modelling/iam/user).
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> ativa: criar a conta
+  ativa --> excluida: excluir a conta
+  excluida --> [*]`} />
+
+Transição fora do diagrama é ilegal.
+
+Não há coluna de estado: a conta excluída tem `deleted_at`. Veja [Excluir a conta](/domains/iam/account-deletion).
+
+## Ações por audience
+
+| Ação | `__PERSON_AUDIENCE__` | `backoffice` |
+|---|---|---|
+| Ver o próprio perfil | Sim | Sim |
+| Editar o próprio perfil | Sim | Sim |
+{/* turystack:if email_verification */}
+| Confirmar o e-mail do cadastro | Sim | Sim |
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+| Trocar o e-mail | Sim | Sim |
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+| Trocar o telefone | Sim | Sim |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| Trocar a senha | Sim | Sim |
+{/* turystack:end */}
+| Excluir a própria conta | Sim | Sim |
+| Listar e ver as pessoas da plataforma | — | Sim |
+{/* turystack:if customer_by_team */}
+| Abrir a conta de um cliente | — | Sim |
+{/* turystack:end */}
+
+```json filename="Exemplo · PATCH /api/v1/__PERSON_AUDIENCE__/profile"
+{
+  "name": "Ana Ribeiro",
+{/* turystack:if email && !email_proof */}
+  "email": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if phone && !phone_proof */}
+  "phone": "+5511998877665",
+{/* turystack:end */}
+  "locale": "pt-BR",
+  "time_zone": "America/Sao_Paulo"
+}
+```
+
+## Ações
+{/* turystack:if email_verification */}
+
+### Confirmar o e-mail
+
+A pessoa pede um código e o digita. O e-mail do cadastro passa a verificado.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | E-mail: envia o código. |
+| Evento | `iam.user_email_verified` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `email_verified`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+
+### Trocar o e-mail
+
+O código vai ao e-mail novo. Só com o código certo ele entra na conta (`IAM-3`).
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | E-mail: envia o código e o aviso da troca. |
+| Evento | `iam.user_email_changed` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `email_changed`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+
+### Trocar o telefone
+
+O código vai ao telefone novo. Só com o código certo ele entra na conta (`IAM-3`).
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+{/* turystack:if email_proof */}
+| Provider | WhatsApp: envia o código. E-mail: avisa a troca. |
+{/* turystack:else */}
+| Provider | WhatsApp: envia o código. |
+{/* turystack:end */}
+| Evento | `iam.user_phone_changed` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `phone_changed`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if customer_by_team */}
+
+### Abrir a conta de um cliente
+
+A equipe cria a conta com os contatos do cliente. Ele prova o contato na primeira entrada.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+{/* turystack:if customer_notice_email */}
+| Provider | E-mail: avisa o cliente da conta aberta. |
+{/* turystack:else */}
+| Provider | WhatsApp: avisa o cliente da conta aberta. |
+{/* turystack:end */}
+| Evento | `iam.user_created` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `user_created`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+{/* turystack:end */}
+
+### Editar o perfil
+
+Muda nome, foto, idioma e fuso. Repetir o mesmo valor não grava nada.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.user_updated` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `user_updated` com o antes e o depois. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-1` | Uma pessoa tem uma conta só, e ela serve todos os apps do produto. |
+{/* turystack:if email || phone */}
+| `IAM-2` | O contato de uma conta excluída continua ocupado. |
+{/* turystack:end */}
+{/* turystack:if email_proof || phone_proof */}
+| `IAM-3` | Um contato novo só entra na conta depois de provado por código. |
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+| `IAM-4` | A troca do e-mail é avisada ao endereço novo e ao antigo. |
+{/* turystack:end */}
+| `IAM-43` | A foto é uma imagem de até 5 MB. |
+| `IAM-29` | No perfil, cada pessoa só lê e muda a própria conta. |
+{/* turystack:if email_proof */}
+
+<details>
+<summary>Detalhes</summary>
+
+{/* turystack:if email_required */}
+- O endereço antigo só é avisado se já estava verificado.
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+- A troca do telefone é avisada no e-mail verificado, com o número mascarado.
+{/* turystack:end */}
+{/* turystack:if contact_claim */}
+- O contato que a equipe digitou pode ser provado pela própria troca, com o mesmo valor.
+{/* turystack:end */}
+- O e-mail trocado nasce verificado.
+
+</details>
+{/* turystack:end */}
+{/* turystack:if email && !email_proof */}
+
+O e-mail é editado direto no perfil e fica sem verificação.
+{/* turystack:end */}
+{/* turystack:if phone && !phone_proof */}
+
+O telefone é editado direto no perfil e fica sem verificação.
+{/* turystack:end */}
+
+## Foto
+
+O app pede o endereço de envio em `POST storage:sign-upload`, envia o arquivo e grava a chave dele em `avatar_url`, no perfil.
+
+<details>
+<summary>Detalhes</summary>
+
+- `avatar_url` nulo tira a foto; o arquivo anterior é apagado.
+- Quem tem o endereço da foto a vê, sem entrar.
+- Recusado o envio, o perfil não muda.
+
+</details>
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+{/* turystack:if email */}
+| O e-mail já é de outra conta | `iam.email_taken` |
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+| O e-mail novo é o atual | `iam.email_unchanged` |
+{/* turystack:end */}
+{/* turystack:if phone */}
+| O telefone já é de outra conta | `iam.phone_taken` |
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+| O telefone novo é o atual | `iam.phone_unchanged` |
+{/* turystack:end */}
+{/* turystack:if email_proof || phone_proof */}
+| O código está errado, vencido ou já foi usado | `iam.verification_failed` |
+| Códigos demais para o mesmo contato | `iam.otp_limit_exceeded` |
+{/* turystack:end */}
+| O arquivo da foto não é imagem | `storage.content_type_not_allowed` |
+| A foto passa de 5 MB | `storage.object_too_large` |
+| O arquivo foi enviado por outra pessoa | `storage.upload_not_owned` |
+| O `backoffice` busca uma pessoa que não existe | `iam.user_not_found` |
+
+## Critérios de aceite
+
+{/* turystack:if email */}
+- `IAM-AC-3` — dado um e-mail de outra conta, quando a pessoa tenta usá-lo, então `iam.email_taken`.
+{/* turystack:end */}
+{/* turystack:if phone */}
+- `IAM-AC-4` — dado um telefone de outra conta, quando a pessoa tenta usá-lo, então `iam.phone_taken`.
+{/* turystack:end */}
+- `IAM-AC-5` — dado um perfil, quando a pessoa envia os mesmos valores, então nada é gravado nem publicado.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.user_created` | A conta foi criada. |
+| `iam.user_updated` | Nome, foto, idioma ou fuso mudou. |
+{/* turystack:if email_verification || contact_claim && email_proof */}
+| `iam.user_email_verified` | O e-mail foi provado. |
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+| `iam.user_email_changed` | O e-mail foi trocado. |
+{/* turystack:end */}
+{/* turystack:if contact_claim && phone_proof */}
+| `iam.user_phone_verified` | O telefone foi provado. |
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+| `iam.user_phone_changed` | O telefone foi trocado. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| `iam.user_password_changed` | A senha foi trocada ou recuperada. |
+{/* turystack:end */}
+| `iam.user_deleted` | A conta foi excluída. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

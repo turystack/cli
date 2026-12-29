@@ -1,0 +1,132 @@
+---
+title: User
+description: Uma linha por pessoa.
+---
+
+Uma linha é a conta de uma pessoa. A tabela é `iam_user`.
+
+Regras de negócio em [`user`](/domains/iam/user).
+
+**Prefixo do id:** `usr`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `user_id` | `text` | não | Id prefixado `usr_…`, gerado no insert. |
+| `name` | `text` | não | Nome da pessoa. |
+| `avatar_url` | `text` | sim | Endereço público da foto. Nulo: sem foto. |
+{/* turystack:if email_required */}
+| `email` | `text` | não | Em minúsculas. |
+{/* turystack:end */}
+{/* turystack:if email && !email_required */}
+| `email` | `text` | sim | Em minúsculas. Nulo: a pessoa não informou. |
+{/* turystack:end */}
+{/* turystack:if phone_required */}
+| `phone` | `text` | não | E.164. |
+{/* turystack:end */}
+{/* turystack:if phone && !phone_required */}
+| `phone` | `text` | sim | E.164. Nulo: a pessoa não informou. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| `password_hash` | `text` | sim | Hash da senha. Nulo: a conta entra de outra forma. |
+{/* turystack:end */}
+| `time_zone` | `text` | não | Fuso em que a pessoa lê as datas. |
+| `locale` | `text` | não | Idioma em que a pessoa lê. |
+{/* turystack:if sign_in_password */}
+| `failed_sign_in_attempts` | `integer` | não | Senhas erradas seguidas. Começa em 0. |
+{/* turystack:end */}
+{/* turystack:if email */}
+| `email_verified_at` | `timestamptz` | sim | Nulo: o e-mail ainda não foi provado. |
+{/* turystack:end */}
+{/* turystack:if phone */}
+| `phone_verified_at` | `timestamptz` | sim | Nulo: o telefone ainda não foi provado. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| `password_changed_at` | `timestamptz` | sim | Última troca da senha. |
+{/* turystack:end */}
+| `last_signed_in_at` | `timestamptz` | sim | Última entrada. Nulo: nunca entrou. |
+{/* turystack:if sign_in_password */}
+| `sign_in_unlocks_at` | `timestamptz` | sim | Até quando a senha está travada. Nulo: livre. |
+{/* turystack:end */}
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+{/* turystack:if email_required && !email_verification || email_required && !sign_up_phone_code */}
+
+**Único do e-mail:** `(email)`.
+{/* turystack:end */}
+{/* turystack:if email_verification && sign_up_phone_code && !contact_claim_by_either */}
+
+**Único do e-mail:** `(email) where email_verified_at is not null`.
+{/* turystack:end */}
+{/* turystack:if contact_claim_by_either */}
+
+**Único do e-mail:** `(email) where email_verified_at is not null or phone_verified_at is null`.
+{/* turystack:end */}
+{/* turystack:if email && !email_required */}
+
+**Único do e-mail:** `(email) where email is not null`.
+{/* turystack:end */}
+{/* turystack:if phone_required */}
+
+**Único do telefone:** `(phone)`.
+{/* turystack:end */}
+{/* turystack:if phone && !phone_required */}
+
+**Único do telefone:** `(phone) where phone is not null`.
+{/* turystack:end */}
+
+## Relacionamentos
+
+Nenhuma chave estrangeira. As tabelas que apontam para ela estão no [ERD](/data-modelling/erd).
+
+## Enums
+
+Nenhum.
+
+## Exemplo
+
+```json
+{
+  "user_id": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "name": "Ana Ribeiro",
+  "avatar_url": null,
+{/* turystack:if email */}
+  "email": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if phone */}
+  "phone": "+5511998877665",
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+  "password_hash": "5f1c9b7a2e4d6083:8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b",
+{/* turystack:end */}
+  "time_zone": "America/Sao_Paulo",
+  "locale": "pt-BR",
+{/* turystack:if sign_in_password */}
+  "failed_sign_in_attempts": 0,
+{/* turystack:end */}
+{/* turystack:if email */}
+  "email_verified_at": "2026-11-01T14:21:10.000Z",
+{/* turystack:end */}
+{/* turystack:if phone */}
+  "phone_verified_at": null,
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+  "password_changed_at": null,
+{/* turystack:end */}
+  "last_signed_in_at": "2026-11-01T14:20:02.000Z",
+{/* turystack:if sign_in_password */}
+  "sign_in_unlocks_at": null,
+{/* turystack:end */}
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "deleted_at": null,
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "deleted_by": null
+}
+```

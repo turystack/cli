@@ -1,0 +1,61 @@
+{/* turystack:file-if !company */}
+---
+title: User role
+description: Uma linha por papel dado.
+---
+
+Uma linha é o papel de uma pessoa numa audience. A tabela é `iam_user_role`.
+
+Regras de negócio em [`user_role`](/domains/iam/user_role).
+
+**Prefixo do id:** `uro`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `user_role_id` | `text` | não | Id prefixado `uro_…`, gerado no insert. |
+| `user_id` | `text` → `iam_user` | não | A pessoa. |
+| `role_id` | `text` → `iam_role` | não | O que ela pode fazer. |
+| `audience` | `text` | não | Ver Enums. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+
+**Únicos:** `(user_id, audience) where deleted_at is null`.
+
+**Índices:** `(role_id)`.
+
+## Relacionamentos
+
+- `iam_user` — a pessoa.
+- `iam_role` — o papel que ela tem.
+
+## Enums
+
+### `audience`
+
+| Valor | Quando |
+|---|---|
+| `customer` | Papel no app do cliente. |
+| `platform` | Papel na equipe da plataforma. |
+
+## Exemplo
+
+```json
+{
+  "user_role_id": "uro_00UTbSdqC02wF1qAH06PRpRo",
+  "user_id": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm",
+  "audience": "customer",
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "deleted_at": null,
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "deleted_by": null
+}
+```

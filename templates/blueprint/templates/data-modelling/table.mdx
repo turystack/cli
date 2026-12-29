@@ -1,0 +1,40 @@
+---
+title: __ENTITY_TITLE__
+description: "preencher: o que é uma linha de __ENTITY__. Dona: preencher."
+---
+
+{/* turystack:unfilled */}
+
+preencher: o que é uma linha. Regras de negócio em
+[`__ENTITY__`](/domains/__DOMAIN__/__ENTITY__).
+
+**Prefixo do id:** `preencher: 2 a 4 letras minúsculas, único entre as tabelas`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `__ENTITY___id` | `text` | não | Id prefixado `preencher: prefixo_…`, gerado no insert. |
+| preencher: `coluna` | preencher: tipo | preencher: sim ou não | preencher: uma linha |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+
+## Relacionamentos
+
+- preencher: `tabela` — o papel dela.
+
+## Enums
+
+preencher: um bloco por coluna de valores fixos, ou "Nenhum.".
+
+## Exemplo
+
+```json
+{
+  "__ENTITY___id": "preencher: id prefixado completo, prefixo_ + 24 caracteres"
+}
+```

@@ -1,0 +1,265 @@
+---
+title: Invitation
+{/* turystack:if company */}
+description: Oferta de acesso a uma organização.
+{/* turystack:else */}
+description: Oferta de acesso à equipe.
+{/* turystack:end */}
+---
+{/* turystack:if company */}
+
+Um convite leva uma pessoa para dentro de uma organização com um `role`.
+{/* turystack:else */}
+
+Um convite leva uma pessoa para a equipe da plataforma com um `role`.
+{/* turystack:end */}
+
+Dono: `iam_invitation`.
+
+Modelagem: [`invitation`](/data-modelling/iam/invitation).
+{/* turystack:if invite_to_email && !invite_to_phone */}
+
+É endereçado a um e-mail: a pessoa pode ainda não ter `user`.
+{/* turystack:end */}
+{/* turystack:if invite_to_phone && !invite_to_email */}
+
+É endereçado a um telefone: a pessoa pode ainda não ter `user`.
+{/* turystack:end */}
+{/* turystack:if invite_to_email && invite_to_phone */}
+
+É endereçado a um e-mail, a um telefone ou aos dois: a pessoa pode ainda não ter `user`.
+{/* turystack:end */}
+{/* turystack:if invite_email && !invite_whatsapp */}
+
+Sai por e-mail.
+{/* turystack:end */}
+{/* turystack:if invite_whatsapp && !invite_email */}
+
+Sai pelo WhatsApp.
+{/* turystack:end */}
+{/* turystack:if invite_email && invite_whatsapp && invite_send_choice */}
+
+Sai por e-mail ou pelo WhatsApp: quem convida escolhe.
+{/* turystack:end */}
+{/* turystack:if invite_email && invite_whatsapp && !invite_send_choice */}
+
+Sai por e-mail e pelo WhatsApp, em todo contato informado.
+{/* turystack:end */}
+{/* turystack:if invite_link */}
+
+A resposta traz o link uma vez, para quem convida copiar. Copiado, ele não prova o contato.
+{/* turystack:end */}
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> pending: criar
+  pending --> accepted: aceitar
+  pending --> revoked: revogar
+  pending --> expired: prazo vencido
+  expired --> pending: reenviar
+  accepted --> [*]
+  revoked --> [*]`} />
+
+Transição fora do diagrama é ilegal.
+
+A leitura mostra `expired` assim que o prazo passa: nada precisa rodar no vencimento.
+
+## Ações por audience
+{/* turystack:if company */}
+
+| Ação | `console` | `backoffice` | `auth` |
+|---|---|---|---|
+| Listar · ver | Sim | Sim | — |
+| Criar | Sim | Sim | — |
+| Reenviar (novo link, novo prazo) | Sim | Sim | — |
+| Revogar | Sim | Sim | — |
+| Ver pelo token | — | — | Sim |
+{/* turystack:if invite_link */}
+| Receber o código e provar o contato | — | — | Sim |
+{/* turystack:end */}
+| Aceitar | — | — | Sim |
+{/* turystack:else */}
+
+| Ação | `customer` | `backoffice` | `auth` |
+|---|---|---|---|
+| Listar · ver | — | Sim | — |
+| Criar | — | Sim | — |
+| Reenviar (novo link, novo prazo) | — | Sim | — |
+| Revogar | — | Sim | — |
+| Ver pelo token | — | — | Sim |
+{/* turystack:if invite_link */}
+| Receber o código e provar o contato | — | — | Sim |
+{/* turystack:end */}
+| Aceitar | — | — | Sim |
+{/* turystack:end */}
+{/* turystack:if company */}
+
+O `console` convida para a organização da sessão; o `backoffice`, para a equipe da plataforma.
+{/* turystack:end */}
+{/* turystack:if invite_workspace_choice */}
+
+No `console`, quem convida escolhe a organização inteira ou um local.
+{/* turystack:end */}
+{/* turystack:if company_invite_only */}
+
+O `backoffice` também cria a organização e convida o primeiro dono dela, na mesma transação.
+
+Enquanto ninguém entrou, o `backoffice` lista, reenvia e revoga os convites dela, e pode convidar outro primeiro dono.
+{/* turystack:end */}
+
+```json filename="Exemplo · POST /api/v1/backoffice/invitations"
+{
+{/* turystack:if invite_to_email */}
+  "email": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if invite_to_phone && !invite_to_email */}
+  "phone": "+5511998877665",
+{/* turystack:end */}
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm"
+}
+```
+
+## Ações
+
+### Reenviar
+
+Cria outro link e recomeça o prazo. O link anterior deixa de valer (`IAM-15`).
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| Já foi aceito ou revogado | `iam.invitation_closed` |
+| Venceu, e o mesmo contato já tem outro `pending` | `iam.invitation_pending` |
+{/* turystack:if company_invite_only */}
+| É do primeiro dono, e outro contato ainda pode aceitar | `iam.invitation_pending` |
+| É do primeiro dono, e alguém já entrou na organização | `iam.organization_has_owner` |
+{/* turystack:end */}
+| O papel do convite foi excluído | `iam.role_unavailable` |
+| O papel pode mais do que quem reenvia | `iam.role_above_yours` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+{/* turystack:if invite_email && invite_whatsapp */}
+| Provider | E-mail e WhatsApp: envia o link. |
+{/* turystack:end */}
+{/* turystack:if invite_email && !invite_whatsapp */}
+| Provider | E-mail: envia o link. |
+{/* turystack:end */}
+{/* turystack:if invite_whatsapp && !invite_email */}
+| Provider | WhatsApp: envia o link. |
+{/* turystack:end */}
+{/* turystack:if !invite_email && !invite_whatsapp */}
+| Provider | Nenhum. |
+{/* turystack:end */}
+| Evento | `iam.invitation_renewed` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `member_invited`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Revogar
+
+O link deixa de valer na hora.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| Já foi aceito, revogado ou venceu | `iam.invitation_closed` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.invitation_revoked` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `invitation_revoked`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+{/* turystack:if company */}
+| `IAM-13` | A `membership` só nasce no aceite; até lá só existe o convite. |
+| `IAM-14` | O aceite grava a `membership` e marca o convite numa transação só. |
+{/* turystack:else */}
+| `IAM-13` | O `user_role` só nasce no aceite; até lá só existe o convite. |
+| `IAM-14` | O aceite grava o `user_role` e marca o convite numa transação só. |
+{/* turystack:end */}
+| `IAM-15` | O convite vale 7 dias; reenviar troca o link e recomeça o prazo. |
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| Já existe convite `pending` para o contato | `iam.invitation_pending` |
+{/* turystack:if company */}
+| O contato já é de um membro da organização | `iam.already_member` |
+{/* turystack:else */}
+| O contato já é de alguém da equipe | `iam.already_member` |
+{/* turystack:end */}
+| O `role` pode mais do que quem convida | `iam.role_above_yours` |
+{/* turystack:if company_invite_only */}
+| Convidar o primeiro dono de uma organização que já tem membro ativo | `iam.organization_has_owner` |
+| Convidar o primeiro dono com outro convite `pending` na organização | `iam.invitation_pending` |
+| Usar as ações de cliente na organização da plataforma | `iam.organization_outside_client` |
+{/* turystack:end */}
+| O `role` não existe ou foi excluído | `iam.role_unavailable` |
+{/* turystack:if company */}
+| O `role` é da plataforma e a organização não, ou o contrário | `iam.out_of_scope` |
+{/* turystack:else */}
+| O `role` não é da equipe da plataforma | `iam.out_of_scope` |
+{/* turystack:end */}
+| O convite não existe | `iam.invitation_not_found` |
+| Reenviar um convite aceito ou revogado; revogar um que não está `pending` | `iam.invitation_closed` |
+| O token não leva a um convite `pending` no prazo | `iam.invitation_not_acceptable` |
+{/* turystack:if company */}
+| Aceitar pelo app errado: cliente e plataforma têm cada um o seu | `iam.organization_outside_client` |
+{/* turystack:else */}
+| Aceitar pelo app do cliente | `iam.invitation_outside_client` |
+{/* turystack:end */}
+{/* turystack:if invite_link */}
+| O link foi copiado e ninguém provou o contato | `iam.invitation_contact_unproved` |
+{/* turystack:end */}
+
+## Critérios de aceite
+
+- `IAM-AC-1` — dado um convite revogado, quando alguém aceita, então `iam.invitation_not_acceptable`.
+{/* turystack:if company_invite_only */}
+- `IAM-AC-2` — dada uma organização com membro ativo, quando o `backoffice` convida o primeiro dono, então `iam.organization_has_owner`.
+{/* turystack:end */}
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.invitation_created` | O convite foi criado. |
+| `iam.invitation_renewed` | O convite foi reenviado. |
+| `iam.invitation_revoked` | O convite foi revogado. |
+{/* turystack:if invite_link */}
+| `iam.invitation_verified` | Quem abriu o link provou o contato. |
+{/* turystack:end */}
+| `iam.invitation_claimed` | A pessoa aceitou. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

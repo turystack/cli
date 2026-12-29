@@ -1,0 +1,138 @@
+{/* turystack:file-if !company */}
+---
+title: User role
+description: Os membros e seus papéis.
+---
+
+Um `user_role` dá um papel a uma pessoa: um no app do cliente e um na equipe da plataforma.
+
+Dono: `iam_user_role`.
+
+Modelagem: [`user_role`](/data-modelling/iam/user_role).
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> vigente: dar o papel
+  vigente --> removido: remover
+  removido --> [*]`} />
+
+Transição fora do diagrama é ilegal.
+
+Não há coluna de estado: o papel removido tem `deleted_at`.
+
+## Ações por audience
+
+| Ação | `customer` | `backoffice` |
+|---|---|---|
+| Listar · ver membros da equipe | — | Sim |
+| Mudar o papel | — | Sim |
+| Remover | — | Sim |
+
+O papel de cliente nasce na primeira entrada e ninguém o muda.
+
+```json filename="Exemplo · POST /api/v1/backoffice/members/uro_00UTbSdqC02wF1qAH06PRpRo:change-role"
+{
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm"
+}
+```
+
+## Ações
+
+### Mudar o papel
+
+Troca o que a pessoa pode fazer. Vale já na próxima chamada dela.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| O papel da pessoa pode mais do que quem age | `iam.role_above_yours` |
+| É o último operador da plataforma | `iam.last_operator` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.user_role_changed` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `member_role_changed` com o antes e o depois. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Remover
+
+Tira a pessoa da equipe e encerra as sessões dela ali. A conta continua.
+
+**Impacto**
+
+| Alcança | Como |
+|---|---|
+| `session` | as sessões no `backoffice` são encerradas |
+
+Reversível: sim.
+
+Aviso: `iam.removes_yourself`, quando a pessoa remove a si mesma.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| O papel da pessoa pode mais do que quem age | `iam.role_above_yours` |
+| É o último operador da plataforma | `iam.last_operator` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.user_role_deleted` e `iam.session_revoked` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `member_removed`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-33` | Uma pessoa tem um papel em cada audience; quem saiu pode voltar. |
+| `IAM-34` | A plataforma nunca fica sem operador. |
+| `IAM-35` | Ninguém dá, muda ou tira um papel que pode mais do que o próprio. |
+
+Quem foi removido volta por um novo [convite](/domains/iam/invitation).
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| O membro não existe ou não é da equipe | `iam.member_not_found` |
+| O papel da pessoa pode mais do que quem age | `iam.role_above_yours` |
+| É o último operador da plataforma | `iam.last_operator` |
+| O papel novo não existe | `iam.role_unavailable` |
+| O papel novo é de outro escopo | `iam.out_of_scope` |
+
+## Critérios de aceite
+
+- `IAM-AC-14` — dado o último operador, quando alguém o remove, então `iam.last_operator`.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.user_role_created` | A pessoa ganhou um papel. |
+| `iam.user_role_changed` | O papel mudou. |
+| `iam.user_role_deleted` | A pessoa saiu. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

@@ -1,0 +1,470 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { lastUpdate, readBoard, summarize, taskViews } from './board'
+import { matches } from './board-task'
+
+const TASK = {
+  cases: [
+    {
+      id: 'TC-1',
+      level: 'unit',
+      state: 'planned',
+      text: 'recusa a lista cheia',
+    },
+  ],
+  covers: [
+    'CAT-1',
+  ],
+  deliveries: [],
+  dependsOn: [],
+  evidence: [],
+  history: [
+    {
+      at: '2026-12-18',
+      by: 'harness',
+      status: 'open',
+    },
+  ],
+  id: 'T-2',
+  intent: 'As etiquetas nascem numeradas.',
+  owner: 'Ana Exemplo',
+  status: 'open',
+  title: 'Criar várias etiquetas',
+  touches: {
+    apis: [
+      'console',
+    ],
+    apps: [],
+    consumers: [],
+    domains: [
+      'catalog',
+    ],
+    events: [],
+    schedules: [
+      'sweep-items',
+    ],
+  },
+}
+
+let directory: string
+
+function write(name: string, content: unknown) {
+  writeFileSync(
+    join(directory, 'tasks', name),
+    typeof content === 'string' ? content : JSON.stringify(content),
+  )
+}
+
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), 'board-'))
+  mkdirSync(join(directory, 'tasks'))
+})
+
+afterEach(() => {
+  rmSync(directory, {
+    recursive: true,
+  })
+})
+
+describe('readBoard', () => {
+  it('o board do projeto segue o contrato', () => {
+    expect(readBoard().problems).toEqual([])
+  })
+
+  it('sem a pasta, o board é vazio', () => {
+    const board = readBoard(join(directory, 'nada'))
+
+    expect(board.tasks).toEqual([])
+    expect(summarize(board).percent).toBe(0)
+  })
+
+  it('lê uma task por arquivo, na ordem do número', () => {
+    write('T-10.json', {
+      ...TASK,
+      id: 'T-10',
+    })
+    write('T-2.json', TASK)
+
+    expect(readBoard(directory).tasks.map(({ id }) => id)).toEqual([
+      'T-2',
+      'T-10',
+    ])
+  })
+
+  it('um arquivo em conflito não derruba os outros', () => {
+    write('T-2.json', TASK)
+    write('T-3.json', '<<<<<<< ours')
+
+    const { problems, tasks } = readBoard(directory)
+
+    expect(tasks).toHaveLength(1)
+    expect(problems).toEqual([
+      {
+        file: 'T-3.json',
+        message: 'not valid JSON',
+      },
+    ])
+  })
+
+  it.each([
+    [
+      {
+        id: 'T-9',
+      },
+      'id must be T-2',
+    ],
+    [
+      {
+        owner: 'ana@exemplo.com',
+      },
+      'never an e-mail',
+    ],
+    [
+      {
+        status: 'aberta',
+      },
+      'status is open',
+    ],
+    [
+      {
+        touches: {
+          apps: [],
+        },
+      },
+      'touches needs',
+    ],
+    [
+      {
+        cases: [
+          {
+            id: 'TC-1',
+            level: 'unit',
+            state: 'approved',
+            text: 'x',
+          },
+        ],
+      },
+      'state is planned',
+    ],
+    [
+      {
+        evidence: [
+          {
+            caption: 'x',
+            file: 'evidence/T-2/a.gif',
+            kind: 'gif',
+          },
+        ],
+      },
+      'poster is missing',
+    ],
+    [
+      {
+        evidence: [
+          {
+            caption: 'x',
+            file: 'evidence/T-2/../T-3/a.png',
+            kind: 'image',
+          },
+        ],
+      },
+      'evidence lives in evidence/T-2/',
+    ],
+    [
+      {
+        subtasks: [
+          {
+            part: 'design',
+            status: 'open',
+          },
+        ],
+      },
+      'part is contract',
+    ],
+    [
+      {
+        subtasks: [
+          {
+            part: 'backend',
+            status: 'blocked',
+          },
+        ],
+      },
+      'backend: status is open',
+    ],
+    [
+      {
+        mode: 'alone',
+      },
+      'mode is together',
+    ],
+  ])('recusa %j', (fields, message) => {
+    write('T-2.json', {
+      ...TASK,
+      ...fields,
+    })
+
+    const { problems, tasks } = readBoard(directory)
+
+    expect(tasks).toEqual([])
+    expect(problems[0]?.message).toContain(message)
+  })
+})
+
+describe('as partes de uma entrega', () => {
+  const DELIVERY = {
+    ...TASK,
+    impact: {
+      operations: [
+        'cancelar um pedido',
+      ],
+      screens: [
+        'detalhe do pedido',
+      ],
+    },
+    mode: 'together',
+    status: 'doing',
+    subtasks: [
+      {
+        doneAt: '2026-12-20T10:00:00.000Z',
+        part: 'contract',
+        startedAt: '2026-12-20T09:00:00.000Z',
+        status: 'done',
+      },
+      {
+        part: 'frontend-draft',
+        startedAt: '2026-12-20T09:00:00.000Z',
+        status: 'doing',
+      },
+      {
+        part: 'backend',
+        status: 'open',
+      },
+      {
+        part: 'frontend',
+        status: 'open',
+      },
+      {
+        part: 'e2e',
+        status: 'open',
+      },
+    ],
+  }
+  const waitsOf = (fields: object) => {
+    write('T-2.json', {
+      ...DELIVERY,
+      ...fields,
+    })
+    const [task] = taskViews(readBoard(directory))
+    return Object.fromEntries(
+      (task?.parts ?? []).map(({ part, waitsFor }) => [
+        part,
+        waitsFor,
+      ]),
+    )
+  }
+
+  it('uma task sem partes não mostra nenhuma', () => {
+    write('T-2.json', TASK)
+
+    expect(taskViews(readBoard(directory))[0]?.parts).toEqual([])
+  })
+
+  it('cada parte diz o número, quem responde e o que espera', () => {
+    write('T-2.json', DELIVERY)
+    const [task] = taskViews(readBoard(directory))
+
+    expect(task?.parts.map(({ lead, number }) => `${number} ${lead}`)).toEqual([
+      '1 Framer',
+      '2 Finisher',
+      '3 Framer',
+      '4 Finisher',
+      '5 Commissioner',
+    ])
+    expect(waitsOf({})).toEqual({
+      backend: [
+        'approval',
+        'validation',
+      ],
+      contract: undefined,
+      e2e: [
+        'backend',
+        'frontend',
+      ],
+      frontend: [
+        'frontend-draft',
+      ],
+      'frontend-draft': undefined,
+    })
+  })
+
+  it('com o sim das pessoas, o backend já pode começar', () => {
+    expect(
+      waitsOf({
+        approvedBy: 'Ana Exemplo',
+        designValidatedBy: 'Ana Exemplo',
+      }).backend,
+    ).toEqual([])
+    expect(
+      waitsOf({
+        approvedBy: 'Ana Exemplo',
+        mode: 'talk',
+      }).backend,
+    ).toEqual([])
+  })
+
+  it('só espera uma parte que a entrega tem', () => {
+    expect(
+      waitsOf({
+        approvedBy: 'Ana Exemplo',
+        mode: 'talk',
+        subtasks: [
+          {
+            part: 'backend',
+            status: 'open',
+          },
+        ],
+      }),
+    ).toEqual({
+      backend: [],
+    })
+  })
+
+  it('uma task parada não diz o que as partes esperam', () => {
+    expect(
+      waitsOf({
+        status: 'superseded',
+      }).e2e,
+    ).toBeUndefined()
+  })
+
+  it('o relatório que não está no disco fica sem link', () => {
+    write('T-2.json', DELIVERY)
+
+    expect(
+      taskViews(readBoard(directory))[0]?.parts[0]?.reportHref,
+    ).toBeUndefined()
+  })
+
+  it('a data de uma parte conta como a última do board', () => {
+    write('T-2.json', DELIVERY)
+
+    expect(lastUpdate(readBoard(directory))).toBe('2026-12-20T10:00:00.000Z')
+  })
+
+  it.each([
+    [
+      'blueprint/content/domains/index.mdx#Aviso de vento',
+      {
+        href: '/domains#por-que-existe',
+        name: 'Aviso de vento',
+      },
+    ],
+    [
+      'blueprint/content/domains/nada/index.mdx#Aviso de vento',
+      {
+        href: undefined,
+        name: 'Aviso de vento',
+      },
+    ],
+  ])('a descoberta %s abre a página dela', (discovery, expected) => {
+    write('T-2.json', {
+      ...DELIVERY,
+      discovery,
+    })
+
+    expect(taskViews(readBoard(directory))[0]?.discovery).toEqual(expected)
+  })
+})
+
+describe('matches', () => {
+  const ALL = {
+    domain: '',
+    milestone: '',
+    owner: '',
+    search: '',
+    type: '',
+  }
+
+  it.each([
+    [
+      {
+        search: 'varias ETIQUETAS',
+      },
+      true,
+    ],
+    [
+      {
+        search: 'etiquetas mapa',
+      },
+      false,
+    ],
+    [
+      {
+        type: 'api:console',
+      },
+      true,
+    ],
+    [
+      {
+        type: 'app:console',
+      },
+      false,
+    ],
+    [
+      {
+        type: 'schedules',
+      },
+      true,
+    ],
+    [
+      {
+        type: 'events',
+      },
+      false,
+    ],
+    [
+      {
+        domain: 'catalog',
+        owner: 'Ana Exemplo',
+      },
+      true,
+    ],
+    [
+      {
+        owner: 'Bruno Exemplo',
+      },
+      false,
+    ],
+    [
+      {
+        milestone: 'Etiquetas',
+      },
+      true,
+    ],
+    [
+      {
+        milestone: 'Pedidos',
+      },
+      false,
+    ],
+  ])('%j → %s', (filters, expected) => {
+    write('T-2.json', {
+      ...TASK,
+      milestone: 'Etiquetas',
+    })
+    const [task] = taskViews(readBoard(directory))
+
+    expect(
+      task &&
+        matches(task, {
+          ...ALL,
+          ...filters,
+        }),
+    ).toBe(expected)
+  })
+})

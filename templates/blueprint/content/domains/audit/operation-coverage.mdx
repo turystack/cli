@@ -1,0 +1,210 @@
+{/* turystack:file-if audit */}
+---
+title: Cobertura por operação
+description: O que cada escrita grava.
+---
+
+Toda operação de escrita que uma pessoa faz grava uma ação do catálogo e publica um evento.
+
+A ação vem do evento: o worker recebe o fato publicado e grava a linha.
+
+Uma operação nova entra numa das duas tabelas na mesma mudança em que entra no contrato.
+
+O `turystack-proof structure` reprova a operação que não está aqui, a ação fora do catálogo e o evento que não existe.
+
+## Operações com histórico e evento
+
+Com mais de uma ação, cada uma nasce do seu evento, e só quando o fato dela acontece.
+
+Excluir o que contém outros registros grava também uma linha para cada um que sai junto.
+
+| Operação | Audiences | Auditoria | Evento |
+|---|---|---|---|
+{/* turystack:if sign_up_form && company && !workspaces */}
+| `signUp` | `auth` | `user_created` · `organization_created` | `iam.user_created` · `iam.organization_created` |
+{/* turystack:end */}
+{/* turystack:if sign_up_form && workspaces */}
+| `signUp` | `auth` | `user_created` · `organization_created` · `workspace_created` | `iam.user_created` · `iam.organization_created` · `iam.workspace_created` |
+{/* turystack:end */}
+{/* turystack:if sign_up_form && !company */}
+| `signUp` | `auth` | `user_created` | `iam.user_created` |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| `signIn` | `auth` | `session_created` | `iam.session_created` |
+{/* turystack:end */}
+{/* turystack:if sign_in_code */}
+{/* turystack:if !contact_claim */}
+| `signInWithCode` | `auth` | `session_created` | `iam.session_created` |
+{/* turystack:end */}
+{/* turystack:if contact_claim && email_proof && !phone_proof */}
+| `signInWithCode` | `auth` | `session_created` · `email_verified` | `iam.session_created` · `iam.user_email_verified` |
+{/* turystack:end */}
+{/* turystack:if contact_claim && phone_proof && !email_proof */}
+| `signInWithCode` | `auth` | `session_created` · `phone_verified` | `iam.session_created` · `iam.user_phone_verified` |
+{/* turystack:end */}
+{/* turystack:if contact_claim && email_proof && phone_proof */}
+| `signInWithCode` | `auth` | `session_created` · `email_verified` · `phone_verified` | `iam.session_created` · `iam.user_email_verified` · `iam.user_phone_verified` |
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if sign_in_social */}
+{/* turystack:if open_sign_up && !contact_claim || open_sign_up && !email_proof */}
+| `signInWithProvider` | `auth` | `session_created` · `user_created` · `user_social_identity_linked` | `iam.session_created` · `iam.user_created` · `iam.user_social_identity_created` |
+{/* turystack:end */}
+{/* turystack:if open_sign_up && contact_claim && email_proof */}
+| `signInWithProvider` | `auth` | `session_created` · `user_created` · `user_social_identity_linked` · `email_verified` | `iam.session_created` · `iam.user_created` · `iam.user_social_identity_created` · `iam.user_email_verified` |
+{/* turystack:end */}
+{/* turystack:if !open_sign_up && !contact_claim || !open_sign_up && !email_proof */}
+| `signInWithProvider` | `auth` | `session_created` · `user_social_identity_linked` | `iam.session_created` · `iam.user_social_identity_created` |
+{/* turystack:end */}
+{/* turystack:if !open_sign_up && contact_claim && email_proof */}
+| `signInWithProvider` | `auth` | `session_created` · `user_social_identity_linked` · `email_verified` | `iam.session_created` · `iam.user_social_identity_created` · `iam.user_email_verified` |
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if company */}
+| `chooseOrganization` | `auth` | `session_created` | `iam.session_created` |
+{/* turystack:end */}
+{/* turystack:if invite_link */}
+| `verifyInvitation` | `auth` | `invitation_verified` | `iam.invitation_verified` |
+{/* turystack:end */}
+| `acceptInvitation` | `auth` | `member_joined` · `user_created` | `iam.invitation_claimed` · `iam.user_created` |
+{/* turystack:if sign_in_password */}
+{/* turystack:if !contact_claim */}
+| `resetPassword` | `auth` | `password_changed` | `iam.user_password_changed` |
+{/* turystack:end */}
+{/* turystack:if contact_claim && email_proof && !phone_proof */}
+| `resetPassword` | `auth` | `password_changed` · `email_verified` | `iam.user_password_changed` · `iam.user_email_verified` |
+{/* turystack:end */}
+{/* turystack:if contact_claim && phone_proof && !email_proof */}
+| `resetPassword` | `auth` | `password_changed` · `phone_verified` | `iam.user_password_changed` · `iam.user_phone_verified` |
+{/* turystack:end */}
+{/* turystack:if contact_claim && email_proof && phone_proof */}
+| `resetPassword` | `auth` | `password_changed` · `email_verified` · `phone_verified` | `iam.user_password_changed` · `iam.user_email_verified` · `iam.user_phone_verified` |
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if customer_by_team */}
+| `createUser` | `backoffice` | `user_created` | `iam.user_created` |
+{/* turystack:end */}
+| `updateProfile` | `__PERSON_AUDIENCE__` · `backoffice` | `user_updated` | `iam.user_updated` |
+{/* turystack:if sign_in_password */}
+| `changePassword` | `__PERSON_AUDIENCE__` · `backoffice` | `password_changed` | `iam.user_password_changed` |
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+| `requestEmailChange` | `__PERSON_AUDIENCE__` · `backoffice` | `verification_code_requested` | `iam.otp_created` |
+| `confirmEmailChange` | `__PERSON_AUDIENCE__` · `backoffice` | `email_changed` | `iam.user_email_changed` |
+{/* turystack:end */}
+{/* turystack:if email_verification */}
+| `sendVerificationCode` | `__PERSON_AUDIENCE__` · `backoffice` | `verification_code_requested` | `iam.otp_created` |
+| `verifyContact` | `__PERSON_AUDIENCE__` · `backoffice` | `email_verified` | `iam.user_email_verified` |
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+| `requestPhoneChange` | `__PERSON_AUDIENCE__` · `backoffice` | `verification_code_requested` | `iam.otp_created` |
+| `confirmPhoneChange` | `__PERSON_AUDIENCE__` · `backoffice` | `phone_changed` | `iam.user_phone_changed` |
+{/* turystack:end */}
+{/* turystack:if sign_in_social */}
+| `deleteUserSocialIdentity` | `__PERSON_AUDIENCE__` · `backoffice` | `user_social_identity_unlinked` | `iam.user_social_identity_deleted` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| `deleteAccount` | `__PERSON_AUDIENCE__` · `backoffice` | `user_deleted` · `member_removed` · `session_revoked` | `iam.user_deleted` · `iam.membership_deleted` · `iam.session_revoked` |
+{/* turystack:else */}
+| `deleteAccount` | `__PERSON_AUDIENCE__` · `backoffice` | `user_deleted` · `member_removed` · `session_revoked` | `iam.user_deleted` · `iam.user_role_deleted` · `iam.session_revoked` |
+{/* turystack:end */}
+| `signOut` | `__PERSON_AUDIENCE__` · `backoffice` | `session_revoked` | `iam.session_revoked` |
+| `revokeSession` | `__PERSON_AUDIENCE__` · `backoffice` | `session_revoked` | `iam.session_revoked` |
+| `revokeOtherSessions` | `__PERSON_AUDIENCE__` · `backoffice` | `session_revoked` | `iam.session_revoked` |
+{/* turystack:if company */}
+| `switchSession` | `console` | `session_scope_changed` | `iam.session_scope_changed` |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| `switchWorkspace` | `console` | `session_scope_changed` | `iam.session_scope_changed` |
+{/* turystack:end */}
+| `inviteMember` | `__TEAM_AUDIENCE__` | `member_invited` | `iam.invitation_created` |
+| `resendInvitation` | `__TEAM_AUDIENCE__` | `member_invited` | `iam.invitation_renewed` |
+| `revokeInvitation` | `__TEAM_AUDIENCE__` | `invitation_revoked` | `iam.invitation_revoked` |
+{/* turystack:if company */}
+| `changeMemberRole` | `__TEAM_AUDIENCE__` | `member_role_changed` | `iam.membership_role_changed` |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| `changeMemberRole` | `__TEAM_AUDIENCE__` | `member_role_changed` | `iam.user_role_changed` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| `removeMember` | `__TEAM_AUDIENCE__` | `member_removed` | `iam.membership_deleted` |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| `removeMember` | `__TEAM_AUDIENCE__` | `member_removed` | `iam.user_role_deleted` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| `createRole` | `console` · `backoffice` | `role_created` | `iam.role_created` |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| `createRole` | `backoffice` | `role_created` | `iam.role_created` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| `updateRole` | `console` · `backoffice` | `role_updated` | `iam.role_updated` |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| `updateRole` | `backoffice` | `role_updated` | `iam.role_updated` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| `deleteRole` | `console` · `backoffice` | `role_deleted` | `iam.role_deleted` |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| `deleteRole` | `backoffice` | `role_deleted` | `iam.role_deleted` |
+{/* turystack:end */}
+{/* turystack:if company && open_sign_up && !workspaces */}
+| `createOrganization` | `console` | `organization_created` | `iam.organization_created` |
+{/* turystack:end */}
+{/* turystack:if open_sign_up && workspaces */}
+| `createOrganization` | `console` | `organization_created` · `workspace_created` | `iam.organization_created` · `iam.workspace_created` |
+{/* turystack:end */}
+{/* turystack:if company_invite_only && !workspaces */}
+| `createOrganization` | `backoffice` | `organization_created` · `member_invited` | `iam.organization_created` · `iam.invitation_created` |
+{/* turystack:end */}
+{/* turystack:if company_invite_only && workspaces */}
+| `createOrganization` | `backoffice` | `organization_created` · `workspace_created` · `member_invited` | `iam.organization_created` · `iam.workspace_created` · `iam.invitation_created` |
+{/* turystack:end */}
+{/* turystack:if company_invite_only */}
+| `inviteFirstOwner` | `backoffice` | `member_invited` | `iam.invitation_created` |
+| `resendOrganizationInvitation` | `backoffice` | `member_invited` | `iam.invitation_renewed` |
+| `revokeOrganizationInvitation` | `backoffice` | `invitation_revoked` | `iam.invitation_revoked` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| `updateOrganization` | `console` | `organization_updated` | `iam.organization_updated` |
+| `deleteOrganization` | `console` | `organization_deleted` | `iam.organization_deleted` |
+| `suspendOrganization` | `backoffice` | `organization_suspended` | `iam.organization_suspended` |
+| `reinstateOrganization` | `backoffice` | `organization_reinstated` | `iam.organization_reinstated` |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| `createWorkspace` | `console` | `workspace_created` | `iam.workspace_created` |
+| `updateWorkspace` | `console` | `workspace_updated` | `iam.workspace_updated` |
+| `deleteWorkspace` | `console` | `workspace_deleted` | `iam.workspace_deleted` |
+{/* turystack:end */}
+
+## Operações fora do histórico
+
+| Operação | Audiences | Motivo | Evento |
+|---|---|---|---|
+| `createTransaction` | `auth` | Autenticação: abre a entrada no app nativo, antes de a pessoa estar identificada. | — |
+| `refreshSession` | `auth` | Autenticação: o app nativo renova a sessão sozinho, sem ação da pessoa. | `iam.session_rotated` |
+| `signUploadUrl` | `__PERSON_AUDIENCE__` · `backoffice` | Só assina o envio do arquivo: a foto muda em `updateProfile`. | — |
+{/* turystack:if code_request */}
+| `sendCode` | `auth` | Autenticação: pede o código, antes de a pessoa estar identificada. | `iam.otp_created` |
+{/* turystack:end */}
+{/* turystack:if invite_link */}
+| `sendInvitationCode` | `auth` | Autenticação: pede o código, antes de a pessoa estar identificada. | `iam.otp_created` |
+{/* turystack:end */}
+{/* turystack:if notice_in_app && company */}
+| `markNotificationRead` | `console` · `backoffice` | O aviso é da própria pessoa: ler não muda o trabalho de ninguém. | — |
+| `markNotificationUnread` | `console` · `backoffice` | O aviso é da própria pessoa: ler não muda o trabalho de ninguém. | — |
+| `markAllNotificationsRead` | `console` · `backoffice` | O aviso é da própria pessoa: ler não muda o trabalho de ninguém. | — |
+{/* turystack:end */}
+{/* turystack:if notice_preference && company */}
+| `updateNotificationPreferences` | `console` · `backoffice` | Preferência da própria pessoa: por onde os avisos dela chegam. | — |
+{/* turystack:end */}
+{/* turystack:if notice_in_app && !company */}
+| `markNotificationRead` | `customer` · `backoffice` | O aviso é da própria pessoa: ler não muda o trabalho de ninguém. | — |
+| `markNotificationUnread` | `customer` · `backoffice` | O aviso é da própria pessoa: ler não muda o trabalho de ninguém. | — |
+| `markAllNotificationsRead` | `customer` · `backoffice` | O aviso é da própria pessoa: ler não muda o trabalho de ninguém. | — |
+{/* turystack:end */}
+{/* turystack:if notice_preference && !company */}
+| `updateNotificationPreferences` | `customer` · `backoffice` | Preferência da própria pessoa: por onde os avisos dela chegam. | — |
+{/* turystack:end */}

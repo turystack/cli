@@ -1,0 +1,243 @@
+---
+title: Entrar
+description: As formas de entrar.
+---
+
+Entrar passa por `user` e `session`: a pessoa prova quem é e o app recebe uma sessão.
+
+<Mermaid chart={`sequenceDiagram
+  participant P as Pessoa
+  participant A as App
+  participant API as apps/api
+  P->>A: Prova quem é
+  A->>API: POST da forma escolhida
+  Note over API: prova conferida
+{/* turystack:if company */}
+  Note over API: organização da sessão definida
+{/* turystack:end */}
+  Note over API: session criada
+  API-->>A: Próximo passo da entrada`} />
+
+## Formas de entrar
+
+| Forma | Rota em `/api/v1/auth` | O que prova |
+|---|---|---|
+{/* turystack:if sign_in_password && identify_email && !identify_phone */}
+| Senha | `POST sign-in` | O e-mail e a senha. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password && identify_phone && !identify_email */}
+| Senha | `POST sign-in` | O telefone e a senha. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password && identify_email && identify_phone */}
+| Senha | `POST sign-in` | O e-mail ou o telefone, e a senha. |
+{/* turystack:end */}
+{/* turystack:if sign_in_email_code */}
+| Código no e-mail | `POST sign-in-with-code` | O código que chegou no e-mail. |
+{/* turystack:end */}
+{/* turystack:if sign_in_phone_code */}
+| Código no telefone | `POST sign-in-with-code` | O código que chegou no WhatsApp. |
+{/* turystack:end */}
+{/* turystack:if sign_in_apple */}
+| Apple | `POST social` | A conta Apple, conferida com o provedor. |
+{/* turystack:end */}
+{/* turystack:if sign_in_google */}
+| Google | `POST social` | A conta Google, conferida com o provedor. |
+{/* turystack:end */}
+{/* turystack:if sign_in_facebook */}
+| Facebook | `POST social` | A conta Facebook, conferida com o provedor. |
+{/* turystack:end */}
+{/* turystack:if sign_in_microsoft */}
+| Microsoft | `POST social` | A conta Microsoft, conferida com o provedor. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+
+```json filename="Exemplo · POST /api/v1/auth/sign-in"
+{
+  "transaction_id": "o8mCAJOW_dgXQdQCsaOQuGqAbrCSiQ93yQiLpBR824k",
+{/* turystack:if phone_proof && identify_email */}
+  "identifier": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if phone_proof && !identify_email */}
+  "identifier": "+5511998877665",
+{/* turystack:end */}
+{/* turystack:if !phone_proof */}
+  "email": "ana@exemplo.com",
+{/* turystack:end */}
+  "password": "uma senha comprida"
+}
+```
+{/* turystack:end */}
+{/* turystack:if sign_in_code && !sign_in_password */}
+
+```json filename="Exemplo · POST /api/v1/auth/sign-in-with-code"
+{
+  "transaction_id": "o8mCAJOW_dgXQdQCsaOQuGqAbrCSiQ93yQiLpBR824k",
+{/* turystack:if phone_proof && sign_in_email_code */}
+  "identifier": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if phone_proof && !sign_in_email_code */}
+  "identifier": "+5511998877665",
+{/* turystack:end */}
+{/* turystack:if !phone_proof */}
+  "email": "ana@exemplo.com",
+{/* turystack:end */}
+  "code": "482913"
+}
+```
+{/* turystack:end */}
+
+## Passos
+
+1. O app abre a entrada e recebe um `transaction_id`, que acompanha todas as chamadas.
+2. A pessoa prova quem é por uma das formas acima.
+{/* turystack:if company */}
+3. A API acha as organizações em que a pessoa tem vínculo ativo (`IAM-7`).
+{/* turystack:else */}
+3. A API confere o papel da pessoa na audience do app (`IAM-7`).
+{/* turystack:end */}
+4. A sessão nasce e o app troca o resultado pelos tokens dela.
+{/* turystack:if company */}
+
+### Onde a sessão age
+
+| Organizações ativas | O que acontece |
+|---|---|
+| Uma | A sessão abre nela. |
+| Mais de uma | A pessoa escolhe em `POST organization`. |
+| Nenhuma, no `console` | A sessão abre sem organização. |
+| Nenhuma, no `backoffice` | Recusa: `iam.operator_required`. |
+{/* turystack:end */}
+{/* turystack:if !company */}
+
+No app do cliente, quem ainda não tem papel ganha o de cliente. No `backoffice`, só entra quem já é da equipe.
+{/* turystack:end */}
+{/* turystack:if account_code */}
+
+## Códigos
+
+| Medida | Valor |
+|---|---|
+| Tamanho | 6 dígitos |
+| Validade | 10 minutos |
+| Tentativas por código | 5 |
+| Espera entre dois pedidos | 60 segundos |
+{/* turystack:if sign_in_code */}
+| Pedidos para entrar | 5 a cada 15 minutos |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| Pedidos para recuperar a senha | 3 a cada 60 minutos |
+{/* turystack:end */}
+{/* turystack:if contact_code */}
+| Pedidos para provar um contato novo | 5 a cada 15 minutos |
+{/* turystack:end */}
+{/* turystack:if email_verification */}
+| Pedidos para confirmar o e-mail | 5 a cada 15 minutos |
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+| Pedidos para trocar o e-mail | 5 a cada 15 minutos |
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+| Pedidos para trocar o telefone | 3 a cada 15 minutos |
+{/* turystack:end */}
+
+O limite vale por contato e por finalidade. Só o hash do código é guardado.
+{/* turystack:end */}
+{/* turystack:if sign_in_social */}
+
+## Contas de provedor
+
+A pessoa é reconhecida pelo id dela no provedor, não pelo e-mail.
+{/* turystack:if email_proof */}
+
+Na primeira vez, um e-mail que o provedor garante leva à conta que já tem esse e-mail, e as duas ficam vinculadas.
+{/* turystack:end */}
+{/* turystack:if open_sign_up */}
+
+Sem conta, uma nova é criada ali mesmo.
+{/* turystack:else */}
+
+Sem conta, a entrada é recusada: `iam.sign_up_closed`.
+{/* turystack:end */}
+{/* turystack:if open_sign_up && phone_required */}
+
+O provedor não informa telefone: a pessoa completa com o dela antes de a conta nascer.
+{/* turystack:end */}
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+{/* turystack:if company */}
+| `IAM-7` | A sessão só abre numa organização ativa em que a pessoa tem vínculo ativo. |
+{/* turystack:else */}
+| `IAM-7` | A sessão só abre com um papel na audience do app. |
+{/* turystack:end */}
+{/* turystack:if account_code */}
+| `IAM-8` | Na entrada e no pedido de código, a resposta não diz se o contato tem conta. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| `IAM-9` | Cinco senhas erradas seguidas travam a senha por 15 minutos. |
+{/* turystack:end */}
+{/* turystack:if email_verification && !sign_up_phone_code && sign_in_email_code || email_verification && !sign_up_phone_code && sign_in_social */}
+| `IAM-10` | A primeira prova do e-mail apaga a senha anterior e encerra as sessões abertas. |
+{/* turystack:end */}
+{/* turystack:if account_code */}
+| `IAM-24` | Cada contato tem um limite de códigos por finalidade. |
+{/* turystack:end */}
+| `IAM-26` | No `backoffice` só entra quem é da equipe da plataforma. |
+
+<details>
+<summary>Detalhes</summary>
+
+{/* turystack:if sign_in_password */}
+- Travada, a senha certa também é recusada, com a mesma resposta da errada.
+- Uma entrada certa zera a contagem.
+- Uma entrada provada antes de uma troca de senha não abre sessão.
+{/* turystack:end */}
+{/* turystack:if email_verification && !sign_up_phone_code && sign_in_email_code || email_verification && !sign_up_phone_code && sign_in_social */}
+- `IAM-10` protege quem recebeu o endereço: quem abriu a conta com ele nunca o tinha provado.
+{/* turystack:end */}
+{/* turystack:if contact_claim */}
+- Na conta que a equipe abriu, a primeira entrada prova o contato digitado.
+{/* turystack:end */}
+- O `transaction_id` abre uma entrada só.
+
+</details>
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+{/* turystack:if sign_in_password || sign_in_social */}
+| A prova não leva a uma conta, ou está errada | `iam.invalid_credentials` |
+{/* turystack:end */}
+{/* turystack:if sign_in_code */}
+| O código está errado, vencido ou já foi usado | `iam.invalid_code` |
+{/* turystack:end */}
+{/* turystack:if code_request */}
+| Códigos demais para o mesmo contato | `iam.otp_limit_exceeded` |
+{/* turystack:end */}
+{/* turystack:if sign_in_social && email_required && open_sign_up */}
+| O provedor não garante o e-mail de uma conta nova | `iam.provider_email_unverified` |
+{/* turystack:end */}
+{/* turystack:if sign_in_social && phone_required && open_sign_up */}
+| Falta o telefone de uma conta nova | `iam.phone_required` |
+{/* turystack:end */}
+{/* turystack:if sign_in_social && !open_sign_up */}
+| A conta do provedor não leva a ninguém | `iam.sign_up_closed` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| Escolher uma organização fora do alcance da pessoa | `iam.out_of_scope` |
+{/* turystack:end */}
+| Entrar no `backoffice` sem ser da equipe | `iam.operator_required` |
+
+## Critérios de aceite
+
+{/* turystack:if sign_in_password */}
+- `IAM-AC-17` — dadas cinco senhas erradas seguidas, quando a certa chega antes de 15 minutos, então `iam.invalid_credentials`.
+{/* turystack:end */}
+{/* turystack:if sign_in_code */}
+- `IAM-AC-18` — dado um código já usado, quando ele é enviado de novo, então `iam.invalid_code`.
+{/* turystack:end */}
+- `IAM-AC-19` — dada uma pessoa fora da equipe, quando ela entra no `backoffice`, então `iam.operator_required`.

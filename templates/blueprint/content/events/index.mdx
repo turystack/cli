@@ -1,0 +1,73 @@
+---
+title: Overview
+description: O que cada domain publica.
+---
+
+{/* turystack:unfilled */}
+
+Um evento diz que algo **já aconteceu**. Quem publica não espera quem consome.
+
+## Envelope
+
+| Campo | O que leva |
+|---|---|
+| `turystack.version` | Versão do envelope (`2`). |
+| `turystack.correlation_id` | O id da operação que publicou, quando houver. |
+| `data` | O payload, validado pelo schema do `defineEvent`. |
+
+```json filename="Exemplo · iam.invitation_created"
+{
+  "turystack": {
+    "version": 2,
+    "correlation_id": "0193181b-0c90-7f21-8a3e-5b6c7d8e9f00"
+  },
+  "data": {
+    "identifier": "0193181b-0d40-7c11-9a2b-3c4d5e6f7a80",
+    "invitation_id": "ivt_00UTlSh6202t8vJ0IY0zmZdo",
+{/* turystack:if company */}
+    "organization_id": "org_00UTlSgAj02u3GbZjMHZSGlk",
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+    "workspace_id": null,
+{/* turystack:end */}
+    "role_id": "rol_00UTlSg6K02yntUJlwQNCMvA",
+    "user_id": null,
+{/* turystack:if invite_to_email */}
+    "email": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if invite_to_email && invite_to_phone */}
+    "phone": null,
+{/* turystack:end */}
+{/* turystack:if invite_to_phone && !invite_to_email */}
+    "phone": "+5511998877665",
+{/* turystack:end */}
+    "status": "pending",
+    "expires_at": "2026-09-08T14:20:02.000Z",
+    "accepted_at": null,
+    "revoked_at": null,
+    "created_at": "2026-09-01T14:20:02.000Z"
+  }
+}
+```
+
+## Regras
+
+| Regra | Por quê |
+|---|---|
+| Publica depois do commit | Nunca anuncia o que pode ser desfeito. |
+| A falha de quem consome não desfaz a operação | O fato já aconteceu. |
+| Quem consome é idempotente | O mesmo evento pode chegar duas vezes. |
+
+## Eventos
+
+{/* docs:sync events — início */}
+
+| Evento | Domain | Quem consome |
+|---|---|---|
+| Nenhum ainda: `pnpm api:generate` escreve esta tabela. | — | — |
+
+{/* docs:sync events — fim */}
+
+O `docs:sync` escreve esta tabela, um evento por linha, a partir do contrato e dos workers.
+
+O payload de cada evento está na página dele, no grupo do domain.

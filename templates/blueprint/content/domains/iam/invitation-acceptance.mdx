@@ -1,0 +1,93 @@
+---
+title: Aceite do convite
+{/* turystack:if company */}
+description: Do link à organização.
+{/* turystack:else */}
+description: Do link à equipe.
+{/* turystack:end */}
+---
+
+{/* turystack:if company */}
+O aceite passa por `invitation`, `user` e `membership`, numa transação só (`IAM-14`).
+{/* turystack:else */}
+O aceite passa por `invitation`, `user` e `user_role`, numa transação só (`IAM-14`).
+{/* turystack:end */}
+
+<Mermaid chart={`sequenceDiagram
+  participant P as Convidado
+  participant W as auth
+  participant API as apps/api
+  P->>W: Abre o link do convite
+  W->>API: POST /api/v1/auth/invitation:accept
+  Note over API: invitation pending e no prazo
+  Note over API: user achado ou criado
+{/* turystack:if company */}
+  Note over API: membership criada e invitation accepted
+{/* turystack:else */}
+  Note over API: user_role criado e invitation accepted
+{/* turystack:end */}
+  API-->>W: Próximo passo da entrada`} />
+
+## Passos
+
+1. O convite é achado pelo token; sem um `pending` no prazo, `iam.invitation_not_acceptable`.
+{/* turystack:if invite_link */}
+1. O link copiado não prova o contato: ele recebe um código, e sem a prova `iam.invitation_contact_unproved`.
+{/* turystack:end */}
+{/* turystack:if invitation_identifier */}
+2. O `user` é achado pelo contato informado, ou pelo contato do convite, e prova quem é; se não existir, é criado.
+{/* turystack:else */}
+{/* turystack:if account_form */}
+2. O `user` é achado pelo e-mail do convite e prova quem é; se não existir, é criado.
+{/* turystack:else */}
+2. O `user` é achado pela conta do provedor; se não existir, é criado.
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if company */}
+3. A `membership` nasce com o `role` do convite.
+{/* turystack:else */}
+3. O `user_role` nasce com o `role` do convite.
+{/* turystack:end */}
+4. O convite vira `accepted`, com `accepted_at` e `user_id` (`IAM-14`).
+{/* turystack:if company */}
+5. A sessão abre já na organização do convite.
+{/* turystack:else */}
+5. A sessão abre no `backoffice`.
+{/* turystack:end */}
+
+<details>
+<summary>Detalhes</summary>
+
+- A recusa do passo 1 é a mesma para token errado, convite vencido, revogado ou já aceito.
+{/* turystack:if sign_in_password */}
+- Quem já tem `user` pode provar com a senha.
+{/* turystack:end */}
+{/* turystack:if sign_in_social */}
+- Quem entra por um provedor prova com a conta do provedor.
+{/* turystack:end */}
+{/* turystack:if invitation_code && invitation_identifier */}
+- Quem já tem `user` pode provar com um código enviado ao contato.
+{/* turystack:end */}
+{/* turystack:if sign_up_phone_code && invite_to_email */}
+- Quem cria o `user` aqui confirma o telefone com um código.
+{/* turystack:end */}
+{/* turystack:if invitation_code && !invitation_identifier */}
+- Quem já tem `user` pode provar com um código enviado ao e-mail.
+{/* turystack:end */}
+{/* turystack:if invite_to_email && email_required && !invite_proof */}
+- O `user` criado aqui nasce com o e-mail verificado: o link já provou o endereço.
+{/* turystack:end */}
+{/* turystack:if invite_proof || invite_to_phone */}
+- O `user` criado aqui nasce com o contato que o link provou já verificado.
+{/* turystack:end */}
+{/* turystack:if invitation_email_code */}
+- Quem cria o `user` por um convite do WhatsApp confirma o e-mail com um código.
+{/* turystack:end */}
+{/* turystack:if invitation_email && !invitation_email_code */}
+- Quem cria o `user` por um convite do WhatsApp informa o e-mail.
+{/* turystack:end */}
+{/* turystack:if invite_proof || invite_to_phone */}
+- A prévia não diz se o contato já tem `user`.
+{/* turystack:end */}
+
+</details>

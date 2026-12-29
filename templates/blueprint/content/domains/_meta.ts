@@ -1,0 +1,16 @@
+import type { MetaRecord } from 'nextra'
+
+const meta: MetaRecord = {
+  '--tab': {
+    title: 'Domains',
+    type: 'separator',
+  },
+  index: 'Overview',
+  iam: 'IAM',
+  // turystack:if audit
+  audit: 'Audit',
+  // turystack:end
+  // turystack:domains — `pnpm docs:new-domain` insere cada domain acima desta linha.
+}
+
+export default meta

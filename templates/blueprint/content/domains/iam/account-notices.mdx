@@ -1,0 +1,134 @@
+---
+title: Avisos da conta
+description: O que a pessoa recebe.
+---
+
+O IAM avisa a pessoa do que acontece com a conta dela. Cada aviso sai quando a ação termina.
+
+## Avisos
+
+| Aviso | Canal | Pode desligar |
+|---|---|---|
+{/* turystack:if email_proof && !phone_proof || account_code && !phone_proof || contact_code && !phone_proof */}
+| Código pedido pela pessoa | E-mail | Não |
+{/* turystack:end */}
+{/* turystack:if phone_proof && !email_proof */}
+| Código pedido pela pessoa | WhatsApp | Não |
+{/* turystack:end */}
+{/* turystack:if email_proof && phone_proof */}
+| Código pedido pela pessoa | O contato que vai ser provado | Não |
+{/* turystack:end */}
+{/* turystack:if invite_email && !invite_whatsapp */}
+| Convite | E-mail | Não |
+{/* turystack:end */}
+{/* turystack:if invite_whatsapp && !invite_email */}
+| Convite | WhatsApp | Não |
+{/* turystack:end */}
+{/* turystack:if invite_email && invite_whatsapp */}
+| Convite | E-mail e WhatsApp | Não |
+{/* turystack:end */}
+{/* turystack:if customer_notice_email */}
+| Conta aberta pela equipe | E-mail | Não |
+{/* turystack:end */}
+{/* turystack:if customer_notice_whatsapp */}
+| Conta aberta pela equipe | WhatsApp | Não |
+{/* turystack:end */}
+{/* turystack:if email_proof */}
+| E-mail trocado | E-mail, no endereço novo e no antigo | Não |
+{/* turystack:end */}
+{/* turystack:if email_proof && phone_proof */}
+| Telefone trocado | E-mail | Não |
+{/* turystack:end */}
+{/* turystack:if sign_in_password && notice_email */}
+| Senha trocada ou recuperada | E-mail | Não |
+{/* turystack:end */}
+{/* turystack:if company && notice_email */}
+| Organização suspensa | E-mail, para quem pode editá-la | Não |
+{/* turystack:end */}
+{/* turystack:if notice_email && !notice_whatsapp && !notice_in_app && !notice_realtime */}
+| Nova entrada na conta | E-mail | Sim |
+{/* turystack:end */}
+{/* turystack:if !notice_email && notice_whatsapp && !notice_in_app && !notice_realtime */}
+| Nova entrada na conta | WhatsApp | Sim |
+{/* turystack:end */}
+{/* turystack:if !notice_email && !notice_whatsapp && notice_in_app && !notice_realtime */}
+| Nova entrada na conta | No app | Sim |
+{/* turystack:end */}
+{/* turystack:if !notice_email && !notice_whatsapp && !notice_in_app && notice_realtime */}
+| Nova entrada na conta | Tempo real | Não |
+{/* turystack:end */}
+{/* turystack:if notice_email && notice_whatsapp && !notice_in_app && !notice_realtime */}
+| Nova entrada na conta | E-mail, WhatsApp | Sim |
+{/* turystack:end */}
+{/* turystack:if notice_email && !notice_whatsapp && notice_in_app && !notice_realtime */}
+| Nova entrada na conta | E-mail, no app | Sim |
+{/* turystack:end */}
+{/* turystack:if notice_email && !notice_whatsapp && !notice_in_app && notice_realtime */}
+| Nova entrada na conta | E-mail, tempo real | Sim |
+{/* turystack:end */}
+{/* turystack:if !notice_email && notice_whatsapp && notice_in_app && !notice_realtime */}
+| Nova entrada na conta | WhatsApp, no app | Sim |
+{/* turystack:end */}
+{/* turystack:if !notice_email && notice_whatsapp && !notice_in_app && notice_realtime */}
+| Nova entrada na conta | WhatsApp, tempo real | Sim |
+{/* turystack:end */}
+{/* turystack:if !notice_email && !notice_whatsapp && notice_in_app && notice_realtime */}
+| Nova entrada na conta | No app, tempo real | Sim |
+{/* turystack:end */}
+{/* turystack:if notice_email && notice_whatsapp && notice_in_app && !notice_realtime */}
+| Nova entrada na conta | E-mail, WhatsApp, no app | Sim |
+{/* turystack:end */}
+{/* turystack:if notice_email && notice_whatsapp && !notice_in_app && notice_realtime */}
+| Nova entrada na conta | E-mail, WhatsApp, tempo real | Sim |
+{/* turystack:end */}
+{/* turystack:if notice_email && !notice_whatsapp && notice_in_app && notice_realtime */}
+| Nova entrada na conta | E-mail, no app, tempo real | Sim |
+{/* turystack:end */}
+{/* turystack:if !notice_email && notice_whatsapp && notice_in_app && notice_realtime */}
+| Nova entrada na conta | WhatsApp, no app, tempo real | Sim |
+{/* turystack:end */}
+{/* turystack:if notice_email && notice_whatsapp && notice_in_app && notice_realtime */}
+| Nova entrada na conta | E-mail, WhatsApp, no app, tempo real | Sim |
+{/* turystack:end */}
+{/* turystack:if notice_whatsapp || invite_whatsapp || phone_proof */}
+
+No WhatsApp, a mensagem usa um modelo aprovado antes na Meta.
+{/* turystack:end */}
+{/* turystack:if notice_preference */}
+
+## Preferências
+
+A pessoa escolhe por qual canal recebe cada aviso que pode desligar.
+{/* turystack:end */}
+{/* turystack:if notice_in_app */}
+
+## Caixa de avisos
+
+O aviso no app fica guardado para a pessoa, que o marca como lido ou não lido.
+
+Ler um aviso não publica evento nem entra no histórico.
+{/* turystack:end */}
+
+## Passos
+
+1. A ação grava o que mudou e registra o aviso na mesma transação.
+2. O aviso sai para o contato da pessoa, no idioma dela.
+3. A falha no envio não desfaz a ação.
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-39` | Aviso de segurança e aviso que a pessoa pediu não podem ser desligados. |
+{/* turystack:if notice_preference */}
+| `IAM-40` | A nova entrada é o único aviso da conta que a pessoa pode desligar. |
+{/* turystack:end */}
+
+## Critérios de aceite
+
+{/* turystack:if email_proof */}
+- `IAM-AC-25` — dado um e-mail verificado, quando a pessoa o troca, então o endereço antigo também é avisado.
+{/* turystack:end */}
+{/* turystack:if !email_proof */}
+- `IAM-AC-26` — dado um código pedido, quando ele é criado, então sai no mesmo instante para o contato.
+{/* turystack:end */}

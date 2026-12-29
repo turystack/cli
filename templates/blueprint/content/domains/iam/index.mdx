@@ -1,0 +1,82 @@
+---
+title: Overview
+{/* turystack:if company */}
+description: Quem entra e o que pode.
+{/* turystack:else */}
+description: Quem entra e como prova.
+{/* turystack:end */}
+---
+
+O IAM responde quem é a pessoa (`user`) e onde ela está conectada (`session`).
+{/* turystack:if company */}
+
+Também responde onde ela atua (`membership`) e o que pode fazer lá (`role`).
+{/* turystack:else */}
+
+Também responde o que ela pode fazer (`user_role` e `role`).
+{/* turystack:end */}
+
+**Prefixo:** `IAM`.
+
+## Fica fora
+{/* turystack:if audit */}
+
+| Assunto | Onde mora |
+|---|---|
+| Histórico de quem fez o quê | [Audit](/domains/audit) |
+{/* turystack:else */}
+
+| Assunto | Onde mora |
+|---|---|
+| Dados do produto sobre a pessoa | No domain que os usa. |
+{/* turystack:end */}
+
+## Fora do escopo
+
+| Assunto | Por quê |
+|---|---|
+| Criar permissões pelo produto | O catálogo nasce no código, com a rota que o usa. |
+| Apagar os dados da conta excluída | A exclusão é lógica: a linha fica, com `deleted_at`. |
+
+## Entities
+
+| Entity | O que é | Estados |
+|---|---|---|
+| [`user`](/domains/iam/user) | A conta de uma pessoa. | sem estado |
+{/* turystack:if sign_in_social */}
+| [`user_social_identity`](/domains/iam/user_social_identity) | Conta de provedor vinculada. | sem estado |
+{/* turystack:end */}
+| [`session`](/domains/iam/session) | Uma entrada num app. | `active` · `revoked` |
+{/* turystack:if company */}
+| [`organization`](/domains/iam/organization) | Quem usa o produto. | `active` · `suspended` |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| [`workspace`](/domains/iam/workspace) | Um local da organização. | sem estado |
+{/* turystack:end */}
+{/* turystack:if company */}
+| [`membership`](/domains/iam/membership) | Os membros de uma organização. | `active` |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| [`user_role`](/domains/iam/user_role) | O papel de uma pessoa. | sem estado |
+{/* turystack:end */}
+| [`invitation`](/domains/iam/invitation) | Oferta de acesso para uma pessoa. | `pending` · `accepted` · `revoked` · `expired` |
+| [`role`](/domains/iam/role) | Conjunto de permissões. | sem estado |
+
+## Flows
+
+| Flow | Quando |
+|---|---|
+| [Entrar](/domains/iam/sign-in) | A pessoa prova quem é e abre uma sessão. |
+{/* turystack:if sign_up_form */}
+| [Cadastro](/domains/iam/sign-up) | Uma pessoa abre a própria conta. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| [Senha](/domains/iam/password) | A pessoa recupera ou troca a senha. |
+{/* turystack:end */}
+| [Excluir a conta](/domains/iam/account-deletion) | A pessoa encerra a própria conta. |
+| [Avisos da conta](/domains/iam/account-notices) | Algo muda na conta e a pessoa é avisada. |
+{/* turystack:if company */}
+| [Aceite do convite](/domains/iam/invitation-acceptance) | O convidado aceita e entra na organização. |
+{/* turystack:else */}
+| [Aceite do convite](/domains/iam/invitation-acceptance) | O convidado aceita e entra na equipe. |
+{/* turystack:end */}

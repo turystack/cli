@@ -1,0 +1,78 @@
+{/* turystack:file-if company */}
+---
+title: Membership
+description: Uma linha por vínculo.
+---
+
+Uma linha é o vínculo de uma pessoa com uma organização. A tabela é `iam_membership`.
+
+Regras de negócio em [`membership`](/domains/iam/membership).
+
+**Prefixo do id:** `mbr`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `membership_id` | `text` | não | Id prefixado `mbr_…`, gerado no insert. |
+| `user_id` | `text` → `iam_user` | não | A pessoa. |
+| `organization_id` | `text` → `iam_organization` | não | A organização. |
+{/* turystack:if workspaces */}
+| `workspace_id` | `text` → `iam_workspace` | sim | O local. Nulo: a organização inteira. |
+{/* turystack:end */}
+| `role_id` | `text` → `iam_role` | não | O que a pessoa pode fazer ali. |
+| `status` | `text` | não | Ver Enums. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+{/* turystack:if workspaces */}
+
+**Único na organização inteira:** `(user_id, organization_id) where workspace_id is null and deleted_at is null`.
+
+**Único no local:** `(user_id, organization_id, workspace_id) where workspace_id is not null and deleted_at is null`.
+{/* turystack:else */}
+
+**Únicos:** `(user_id, organization_id) where deleted_at is null`.
+{/* turystack:end */}
+
+## Relacionamentos
+
+- `iam_user` — a pessoa.
+- `iam_organization` — onde ela atua.
+{/* turystack:if workspaces */}
+- `iam_workspace` — opcional; limita o vínculo a um local.
+{/* turystack:end */}
+- `iam_role` — o que ela pode fazer.
+
+## Enums
+
+### `status`
+
+| Valor | Quando |
+|---|---|
+| `active` | Vale. |
+| `suspended` | Não dá acesso. Nenhuma rota grava este valor hoje. |
+
+## Exemplo
+
+```json
+{
+  "membership_id": "mbr_00UTbSdqC02wF1qAH06PRpRo",
+  "user_id": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "organization_id": "org_00UTbS6uO030GzsnP45TGzmy",
+{/* turystack:if workspaces */}
+  "workspace_id": null,
+{/* turystack:end */}
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm",
+  "status": "active",
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "deleted_at": null,
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "deleted_by": null
+}
+```

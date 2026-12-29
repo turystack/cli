@@ -1,0 +1,378 @@
+/*
+ * Direção: suave. Superfícies tingidas em vez de bordas, e a cor da marca
+ * (`--primary` do tema) como único acento: abas, item ativo e a entrada.
+ */
+
+:root {
+  --surface: var(--muted);
+  --brand: var(--primary);
+  /* A cor da marca pode ser clara ou escura: o texto puxa para o do tema. */
+  --brand-strong: color-mix(in oklab, var(--primary) 70%, var(--foreground));
+  --brand-soft: color-mix(in oklab, var(--primary) 9%, var(--background));
+  --brand-foreground: var(--primary-foreground);
+  --docs-h1-size: 2.5rem;
+  --docs-heading-weight: 650;
+  --docs-heading-tracking: -0.025em;
+
+  /* Os diagramas seguem os tokens do tema nos dois modos; só a linha é do blueprint. */
+  --diagram-background: var(--background);
+  --diagram-surface: var(--card);
+  --diagram-surface-alt: var(--muted);
+  --diagram-header: var(--accent);
+  --diagram-text: var(--foreground);
+  --diagram-line: var(--muted-foreground);
+  --diagram-accent: var(--primary);
+}
+
+.dark {
+  --surface: var(--card);
+}
+
+/* ---------- Abas: pílulas na cor da marca ---------- */
+
+.docs-tabs {
+  border-bottom-color: transparent;
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.docs-tabs__list {
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.docs-tabs__tab {
+  height: 2rem;
+  border-bottom: 0;
+  margin-bottom: 0;
+  border-radius: 9999px;
+  padding: 0 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.docs-tabs__tab:hover {
+  background: var(--surface);
+}
+
+.docs-tabs__tab[data-active] {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+/* ---------- Corpo ---------- */
+
+article main:has(> .docs-page-header),
+article main:has(> .docs-hero) {
+  max-width: 46rem;
+}
+
+article main > p,
+article main > ul,
+article main > ol {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+article main > p a,
+article main > ul a,
+article main > .docs-table > table td a {
+  color: var(--brand-strong);
+  font-weight: 600;
+  text-decoration: none;
+  background: linear-gradient(var(--brand-soft), var(--brand-soft)) 0 100% / 100% 0.35em no-repeat;
+}
+
+article main > h2 {
+  margin-top: 3rem;
+  border-bottom: 0;
+  padding-bottom: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+article main > h3 {
+  margin-top: 2rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+/* ---------- Tabelas: cartão suave ---------- */
+
+/* A tabela larga rola dentro da caixa; nunca empurra a página para o lado. */
+article main > .docs-table {
+  max-width: 100%;
+  margin-top: 1.25rem;
+  overflow-x: auto;
+  border-radius: calc(var(--radius) * 1.2);
+  background: var(--surface);
+}
+
+article main > .docs-table > table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+article main > .docs-table > table tr {
+  border: 0;
+  background: transparent !important;
+}
+
+article main > .docs-table > table th,
+article main > .docs-table > table td {
+  border: 0;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+article main > .docs-table > table tbody td {
+  border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+}
+
+article main > .docs-table > table th {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* O nome do evento é uma palavra só: sem quebrar, empurra "Quem consome" para fora. */
+article main > .docs-table > table td:first-child:has(> a[href^="/events/"]) {
+  min-width: 20rem;
+}
+
+article main > .docs-table > table td:first-child > a[href^="/events/"] > code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Código ---------- */
+
+article main > :is(p, ul, ol, .docs-table > table) code.nextra-code,
+.docs-callout code.nextra-code {
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--brand-soft) 70%, var(--muted));
+  padding: 0.1em 0.4em;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+article main > .docs-table > table code.nextra-code {
+  background: var(--background);
+}
+
+article main > .nextra-code > div:first-child:not(:only-child) {
+  border: 0;
+  border-radius: calc(var(--radius) * 1.2) calc(var(--radius) * 1.2) 0 0;
+  background: color-mix(in oklab, var(--surface) 50%, var(--muted));
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+}
+
+article main > .nextra-code pre {
+  border-radius: calc(var(--radius) * 1.2);
+  background: var(--surface) !important;
+  box-shadow: none !important;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+article main > .nextra-code > div:first-child:not(:only-child) + pre {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* ---------- Callout: bolha tingida ---------- */
+
+.docs-callout {
+  border-radius: calc(var(--radius) * 1.2);
+  background: color-mix(in oklab, var(--callout-color) 10%, var(--background));
+  padding: 1rem 1.125rem;
+}
+
+/* ---------- Sidebar ---------- */
+
+.nextra-sidebar a,
+.nextra-sidebar button {
+  border-radius: 9999px;
+  padding-inline: 0.75rem !important;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.nextra-sidebar a:hover,
+.nextra-sidebar button:hover {
+  background: var(--surface) !important;
+  color: var(--foreground);
+}
+
+.nextra-sidebar li.active > a {
+  background: var(--brand-soft) !important;
+  color: var(--brand-strong);
+  font-weight: 650;
+}
+
+.nextra-toc a {
+  font-weight: 500 !important;
+}
+
+/* ---------- Entrada (Produto): painel na cor da marca + cartões ---------- */
+
+.docs-hero {
+  margin-top: 1rem;
+}
+
+.docs-hero__intro {
+  border-radius: calc(var(--radius) * 2);
+  background: var(--brand-soft);
+  padding: 2.5rem 2.25rem;
+}
+
+.docs-hero__title {
+  font-size: 3rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.docs-hero__description {
+  color: color-mix(in oklab, var(--foreground) 78%, var(--brand-strong));
+  font-size: 1.1875rem;
+}
+
+.docs-hero__sections {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.docs-section-card {
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--surface);
+  padding: 1rem;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.docs-section-card:hover {
+  background: var(--brand-soft);
+}
+
+.docs-section-card__icon {
+  grid-row: 1;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-self: start;
+  border-radius: 9999px;
+  background: var(--background);
+  color: var(--brand-strong);
+}
+
+.docs-section-card__title {
+  align-self: center;
+  min-height: 2.25rem;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .docs-hero__intro {
+    padding: 1.75rem 1.25rem;
+  }
+
+  .docs-hero__title {
+    font-size: 2.375rem;
+  }
+}
+
+.docs-mermaid {
+  border: 0;
+  border-radius: calc(var(--radius) * 1.4);
+}
+
+/* ---------- Entrada: cartão sobre a superfície do tema, sem gradiente ---------- */
+
+.blueprint-sign-in {
+  background: var(--muted);
+}
+
+.dark .blueprint-sign-in {
+  background: var(--background);
+}
+
+.blueprint-sign-in__card {
+  border-color: transparent;
+  box-shadow: var(--elevation-lg);
+}
+
+.dark .blueprint-sign-in__card {
+  border-color: var(--border);
+  background: color-mix(in oklab, var(--surface) 60%, var(--background));
+}
+
+.blueprint-code-input {
+  border-radius: 9999px;
+  background: var(--surface);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .blueprint-sign-in__card {
+    padding: 2rem 1.25rem;
+  }
+
+  .blueprint-sign-in__grid {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .docs-hero__sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .docs-section-card {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    padding: 0.875rem;
+  }
+
+  .docs-section-card__title {
+    min-height: 0;
+  }
+
+  .docs-section-card__icon {
+    margin-bottom: 0.25rem;
+  }
+
+  .docs-section-card__description {
+    grid-column: 1;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 767px) {
+  article main > .docs-table > table tr > :is(th, td) {
+    padding: 0.5rem 0.5rem;
+  }
+
+  article main > .docs-table > table tr > :is(th, td):first-child {
+    padding-left: 0.625rem;
+  }
+
+  article main > .docs-table > table tr > td code.nextra-code {
+    font-size: 0.71875rem;
+  }
+}

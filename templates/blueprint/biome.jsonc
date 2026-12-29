@@ -1,0 +1,37 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.4/schema.json",
+  "extends": ["@turystack/frontend-config/biome"],
+  // Config aninhada: a raiz do monorepo tem a sua.
+  "root": false,
+  // O blueprint é Next + Nextra, não uma app react-ui: page/layout/route exigem
+  // export default e o tema usa className. Por isso os plugins GritQL do
+  // frontend-config (no-default-export, no-classname-prop…) não entram aqui.
+  "files": {
+    "includes": [
+      "**/src/**/*",
+      "**/scripts/**/*",
+      "**/content/**/_meta.ts",
+      "**/content/**/_meta.tsx",
+      "next.config.mjs",
+      "vitest.config.ts",
+      "vitest.setup.ts",
+      "!**/*.css",
+      "!**/.next",
+      "!**/public",
+      "!**/node_modules"
+    ]
+  },
+  "overrides": [
+    {
+      // Nos `_meta.ts` a ordem das chaves é a ordem das abas e do menu.
+      "assist": {
+        "actions": {
+          "source": {
+            "useSortedKeys": "off"
+          }
+        }
+      },
+      "includes": ["**/content/**/_meta.ts", "**/content/**/_meta.tsx"]
+    }
+  ]
+}

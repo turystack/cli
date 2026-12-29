@@ -1,0 +1,69 @@
+---
+title: ERD
+description: Tabelas e relações, por domain.
+---
+
+Atualize o diagrama na mesma mudança que cria, remove ou renomeia uma tabela ou relação.
+
+## IAM
+
+<Mermaid wide chart={`erDiagram
+  iam_user ||--o{ iam_session : "abre"
+  iam_user |o--o{ iam_otp : "recebe"
+{/* turystack:if sign_in_social */}
+  iam_user ||--o{ iam_user_social_identity : "vincula"
+{/* turystack:end */}
+{/* turystack:if company */}
+  iam_organization ||--o{ iam_membership : "reúne"
+  iam_user ||--o{ iam_membership : "tem"
+  iam_role ||--o{ iam_membership : "define"
+  iam_organization |o--o{ iam_session : "recebe"
+  iam_organization |o--o{ iam_role : "cria"
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+  iam_organization ||--o{ iam_workspace : "abre"
+  iam_workspace |o--o{ iam_membership : "limita"
+  iam_workspace |o--o{ iam_session : "recebe"
+{/* turystack:end */}
+{/* turystack:if !company */}
+  iam_user ||--o{ iam_user_role : "tem"
+  iam_role ||--o{ iam_user_role : "define"
+{/* turystack:end */}
+  iam_role ||--o{ iam_invitation : "oferece"
+  iam_user |o--o{ iam_invitation : "aceita"
+{/* turystack:if company */}
+  iam_organization ||--o{ iam_invitation : "convida"
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+  iam_workspace |o--o{ iam_invitation : "limita"
+{/* turystack:end */}
+  iam_role ||--o{ iam_role_permission : "dá"
+  iam_permission ||--o{ iam_role_permission : "entra em"
+`} />
+
+{/* turystack:if audit */}
+
+## Audit
+
+<Mermaid wide chart={`erDiagram
+  iam_user |o--o{ audit_event : "age"
+  iam_session |o--o{ audit_event : "carrega"
+{/* turystack:if company */}
+  iam_organization |o--o{ audit_event : "registra"
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+  iam_workspace |o--o{ audit_event : "registra"
+{/* turystack:end */}
+`} />
+
+| Tabela de outro domain | Domain | Referenciada por |
+|---|---|---|
+| [`iam_user`](/data-modelling/iam/user) | IAM | `audit_event` |
+| [`iam_session`](/data-modelling/iam/session) | IAM | `audit_event` |
+{/* turystack:if company */}
+| [`iam_organization`](/data-modelling/iam/organization) | IAM | `audit_event` |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| [`iam_workspace`](/data-modelling/iam/workspace) | IAM | `audit_event` |
+{/* turystack:end */}
+{/* turystack:end */}

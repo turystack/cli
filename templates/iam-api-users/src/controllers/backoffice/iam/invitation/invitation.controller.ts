@@ -1,0 +1,212 @@
+import { Body, Inject } from '@nestjs/common'
+
+import {
+  ACL,
+  AuthenticatedProfile,
+} from '@turystack/nestjs-access'
+import {
+  Controller,
+  createRequestSchema,
+  Request,
+  type RequestInput,
+  Route,
+} from '@turystack/nestjs-server'
+import { ContextService, readerFromContext } from '@turystack/nestjs-context'
+
+import {
+  actorOf,
+  GetInvitationUseCase,
+  InviteMemberOrchestrator,
+  ListInvitationsUseCase,
+  type RequestProfile,
+  PERMISSION,
+  ResendInvitationOrchestrator,
+  RevokeInvitationUseCase,
+} from '__SCOPE__/iam'
+import { type CreateInvitationBody, type InvitationItem, type InvitationListResponse, createInvitationBody, invitationItem, invitationListQuery, invitationListResponse, invitationPathParameters } from './invitation.controller.contract.js'
+// turystack:if invite_link
+import { type IssuedInvitationItem, issuedInvitationItem } from './invitation.controller.contract.js'
+// turystack:end
+import { type EmptyBody, emptyBody } from '@/controllers/backoffice/iam/session/session.controller.contract.js'
+
+const listInvitationsRequest = createRequestSchema({
+  query: invitationListQuery,
+})
+
+const invitationRequest = createRequestSchema({
+  pathParameters: invitationPathParameters,
+})
+
+@Controller({
+  prefix: 'backoffice',
+  tag: 'Invitation',
+})
+export class InvitationBackofficeController {
+  constructor(
+    @Inject(ContextService)
+    private readonly contextService: ContextService,
+    @Inject(ListInvitationsUseCase)
+    private readonly listInvitationsUseCase: ListInvitationsUseCase,
+    @Inject(GetInvitationUseCase)
+    private readonly getInvitationUseCase: GetInvitationUseCase,
+    @Inject(InviteMemberOrchestrator)
+    private readonly inviteMemberOrchestrator: InviteMemberOrchestrator,
+    @Inject(ResendInvitationOrchestrator)
+    private readonly resendInvitationOrchestrator: ResendInvitationOrchestrator,
+    @Inject(RevokeInvitationUseCase)
+    private readonly revokeInvitationUseCase: RevokeInvitationUseCase,
+  ) {}
+
+  @ACL(PERMISSION.backoffice.member.read)
+  @Route({
+    description: 'Lists the invitations, newest first.',
+    method: 'GET',
+    parameters: {
+      query: invitationListQuery,
+    },
+    path: 'invitations',
+    responses: {
+      200: invitationListResponse,
+    },
+    summary: 'List Invitations',
+  })
+  async list(
+    @AuthenticatedProfile() profile: RequestProfile,
+    @Request(listInvitationsRequest)
+    request: RequestInput<typeof listInvitationsRequest>,
+  ): Promise<InvitationListResponse> {
+    return this.listInvitationsUseCase.execute({
+      actor: actorOf(profile),
+      query: request.query,
+    }, {
+      reader: readerFromContext(this.contextService.get(), 'operator'),
+    })
+  }
+
+  @ACL(PERMISSION.backoffice.member.read)
+  @Route({
+    description: 'One invitation, with what can be done with it now.',
+    method: 'GET',
+    parameters: {
+      pathParameters: invitationPathParameters,
+    },
+    path: 'invitations/:invitation_id',
+    responses: {
+      200: invitationItem,
+    },
+    summary: 'Get Invitation',
+  })
+  async read(
+    @AuthenticatedProfile() profile: RequestProfile,
+    @Request(invitationRequest)
+    request: RequestInput<typeof invitationRequest>,
+  ): Promise<InvitationItem> {
+    return this.getInvitationUseCase.execute({
+      actor: actorOf(profile),
+      invitation_id: request.pathParameters.invitation_id,
+    }, {
+      reader: readerFromContext(this.contextService.get(), 'operator'),
+    })
+  }
+
+  @ACL(PERMISSION.backoffice.member.invite)
+  @Route({
+    description: 'Invites a team member, with a role.',
+    method: 'POST',
+    parameters: {
+      body: createInvitationBody,
+    },
+    path: 'invitations',
+    responses: {
+// turystack:if invite_link
+      201: issuedInvitationItem,
+// turystack:else
+      201: invitationItem,
+// turystack:end
+    },
+    summary: 'Invite Person',
+  })
+  async create(
+    @AuthenticatedProfile() profile: RequestProfile,
+    @Body() body: CreateInvitationBody,
+// turystack:if invite_link
+  ): Promise<IssuedInvitationItem> {
+// turystack:else
+  ): Promise<InvitationItem> {
+// turystack:end
+    return this.inviteMemberOrchestrator.execute({
+      actor: actorOf(profile),
+// turystack:if invite_to_email
+      email: body.email,
+// turystack:end
+// turystack:if invite_to_phone
+      phone: body.phone,
+// turystack:end
+      role_id: body.role_id,
+    }, {
+      reader: readerFromContext(this.contextService.get(), 'operator'),
+    })
+  }
+
+  @ACL(PERMISSION.backoffice.invitation.resend)
+  @Route({
+    description: 'Resends an invitation with a new link and deadline.',
+    method: 'POST',
+    parameters: {
+      body: emptyBody,
+      pathParameters: invitationPathParameters,
+    },
+    path: 'invitations/:invitation_id::resend',
+    responses: {
+// turystack:if invite_link
+      200: issuedInvitationItem,
+// turystack:else
+      200: invitationItem,
+// turystack:end
+    },
+    summary: 'Resend Invitation',
+  })
+  async resend(
+    @AuthenticatedProfile() profile: RequestProfile,
+    @Request(invitationRequest)
+    request: RequestInput<typeof invitationRequest>,
+    @Body() _body: EmptyBody,
+// turystack:if invite_link
+  ): Promise<IssuedInvitationItem> {
+// turystack:else
+  ): Promise<InvitationItem> {
+// turystack:end
+    return this.resendInvitationOrchestrator.execute({
+      actor: actorOf(profile),
+      invitation_id: request.pathParameters.invitation_id,
+    }, {
+      reader: readerFromContext(this.contextService.get(), 'operator'),
+    })
+  }
+
+  @ACL(PERMISSION.backoffice.invitation.revoke)
+  @Route({
+    description: 'Revokes a pending invitation.',
+    method: 'POST',
+    parameters: {
+      body: emptyBody,
+      pathParameters: invitationPathParameters,
+    },
+    path: 'invitations/:invitation_id::revoke',
+    responses: {
+      200: invitationItem,
+    },
+    summary: 'Revoke Invitation',
+  })
+  async revoke(
+    @Request(invitationRequest)
+    request: RequestInput<typeof invitationRequest>,
+    @Body() _body: EmptyBody,
+  ): Promise<InvitationItem> {
+    return this.revokeInvitationUseCase.execute({
+      invitation_id: request.pathParameters.invitation_id,
+    }, {
+      reader: readerFromContext(this.contextService.get(), 'operator'),
+    })
+  }
+}

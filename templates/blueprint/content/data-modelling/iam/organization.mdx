@@ -1,0 +1,84 @@
+{/* turystack:file-if company */}
+---
+title: Organization
+description: Uma linha por organização.
+---
+
+Uma linha é uma organização. A tabela é `iam_organization`.
+
+Regras de negócio em [`organization`](/domains/iam/organization).
+
+**Prefixo do id:** `org`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `organization_id` | `text` | não | Id prefixado `org_…`, gerado no insert. |
+| `kind` | `text` | não | Cliente ou plataforma. Ver Enums. |
+| `name` | `text` | não | Nome, até 120 caracteres. |
+| `slug` | `text` | não | Nome curto do endereço, único. |
+{/* turystack:if workspaces */}
+| `workspace_mode` | `text` | não | Um local só ou vários. Ver Enums. |
+{/* turystack:end */}
+| `status` | `text` | não | Ver Enums. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+
+**Únicos:** `(slug)`.
+
+**Índices:** `(created_at) where is_test`, sobre a coluna que a audience de teste acrescenta.
+
+## Relacionamentos
+
+Nenhuma chave estrangeira. As tabelas que apontam para ela estão no [ERD](/data-modelling/erd).
+
+## Enums
+
+### `kind`
+
+| Valor | Quando |
+|---|---|
+| `customer` | Organização de cliente. |
+| `platform` | A da equipe da plataforma; o seed cria uma só. |
+
+### `status`
+
+| Valor | Quando |
+|---|---|
+| `active` | Aberta para a equipe dela. |
+| `suspended` | Fechada pelo `backoffice` até ser reativada. |
+{/* turystack:if workspaces */}
+
+### `workspace_mode`
+
+| Valor | Quando |
+|---|---|
+| `single` | Só o local padrão. |
+| `multi` | Pode ter outros locais. |
+{/* turystack:end */}
+
+## Exemplo
+
+```json
+{
+  "organization_id": "org_00UTbS6uO030GzsnP45TGzmy",
+  "kind": "customer",
+  "name": "Estúdio Aurora",
+  "slug": "estudio-aurora",
+{/* turystack:if workspaces */}
+  "workspace_mode": "single",
+{/* turystack:end */}
+  "status": "active",
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "deleted_at": null,
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "deleted_by": null
+}
+```

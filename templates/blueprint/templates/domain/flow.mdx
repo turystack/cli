@@ -1,0 +1,20 @@
+---
+title: __FLOW__
+description: "preencher: o gatilho e o resultado do flow, numa frase."
+---
+
+{/* turystack:unfilled */}
+
+preencher: quais entities o flow atravessa e o que garante (com o id da regra).
+
+<Mermaid chart={`sequenceDiagram
+  participant A as preencher_ator
+  participant W as preencher_audience
+  participant API as apps/api
+  A->>W: preencher_acao
+  W->>API: preencher_rota
+  API-->>W: preencher_resposta`} />
+
+## Passos
+
+1. preencher: passo, com o error code quando falha.

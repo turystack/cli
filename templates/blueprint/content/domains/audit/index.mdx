@@ -1,0 +1,56 @@
+{/* turystack:file-if audit */}
+---
+title: Overview
+description: O histórico de quem fez.
+---
+
+O Audit guarda uma linha para cada ação que uma pessoa confirma no produto.
+
+A linha diz quem agiu, o que fez, sobre o quê, o que mudou, quando e por qual aplicação.
+
+Ela nasce do evento que o domain da ação publica, e nunca é alterada depois.
+
+Nenhum domain lê o histórico para decidir alguma coisa.
+
+**Prefixo:** `ADT`.
+
+## Quem lê
+
+| Permissão | O que permite |
+|---|---|
+{/* turystack:if company */}
+| `console:audit.read` | Ler o histórico da organização da sessão. |
+{/* turystack:end */}
+| `backoffice:audit.read` | Ler o histórico de toda a plataforma, inclusive as ações de conta. |
+
+{/* turystack:if company */}
+Uma ação de conta, como excluir a própria conta, não é de nenhuma organização: só o `backoffice` a lê.
+
+O papel `member` não lê o histórico.
+
+{/* turystack:end */}
+A busca procura no nome atual de quem agiu e no nome que o registro tinha na hora.
+
+## O que nunca entra
+
+Senha, código, token e documento nunca são gravados.
+
+Cada ação do catálogo escolhe campo por campo o que guarda: um campo novo do evento não entra sozinho.
+
+## Fica fora
+
+| Assunto | Onde mora |
+|---|---|
+| Quem criou e quem alterou uma linha pela última vez | `created_by` e `updated_by` da própria tabela |
+| Pedido de código sem ninguém identificado | O evento `iam.otp_created` |
+| Leituras | Não são ações: nada é gravado |
+
+## Entities
+
+| Entity | O que é | Estados |
+|---|---|---|
+| [`audit_event`](/data-modelling/audit/audit_event) | Uma ação confirmada. | sem estado |
+
+## Cobertura
+
+Toda operação de escrita está em [Cobertura por operação](/domains/audit/operation-coverage).

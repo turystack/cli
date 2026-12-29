@@ -1,0 +1,132 @@
+{/* turystack:file-if sign_up_form */}
+---
+title: Cadastro
+description: Como nasce uma conta.
+---
+{/* turystack:if company */}
+
+O cadastro passa por `user`, `organization` e `membership`, numa transação só (`IAM-16`).
+{/* turystack:else */}
+
+O cadastro passa por `user` e `user_role`, numa transação só.
+{/* turystack:end */}
+
+<Mermaid chart={`sequenceDiagram
+  participant P as Pessoa
+  participant A as App
+  participant API as apps/api
+{/* turystack:if sign_up_email_code || sign_up_phone_code */}
+  P->>A: Informa o contato
+  A->>API: POST /api/v1/auth/code
+  API-->>P: Código no contato
+{/* turystack:end */}
+  P->>A: Envia os dados
+  A->>API: POST /api/v1/auth/sign-up
+  Note over API: user criado
+{/* turystack:if company */}
+  Note over API: organization e membership criadas
+{/* turystack:end */}
+{/* turystack:if !company */}
+  Note over API: user_role de cliente criado
+{/* turystack:end */}
+  API-->>A: Próximo passo da entrada`} />
+
+## O que a pessoa informa
+
+| Dado | Regra |
+|---|---|
+| O nome | Até 120 caracteres. |
+{/* turystack:if sign_up_email_code */}
+| O e-mail | Provado por código antes de a conta existir. |
+{/* turystack:end */}
+{/* turystack:if email_verification */}
+| O e-mail | Digitado aqui e confirmado depois, no perfil. |
+{/* turystack:end */}
+{/* turystack:if email_required && !sign_up_email_code && !email_verification */}
+| O e-mail | Guardado sem verificação. |
+{/* turystack:end */}
+{/* turystack:if sign_up_phone_code */}
+| O telefone | Provado por código antes de a conta existir. |
+{/* turystack:end */}
+{/* turystack:if phone_required && !sign_up_phone_code */}
+| O telefone | Guardado sem verificação. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| A senha | Guardada só como hash. |
+{/* turystack:end */}
+
+```json filename="Exemplo · POST /api/v1/auth/sign-up"
+{
+  "transaction_id": "o8mCAJOW_dgXQdQCsaOQuGqAbrCSiQ93yQiLpBR824k",
+  "name": "Ana Ribeiro",
+{/* turystack:if email_required */}
+  "email": "ana@exemplo.com",
+{/* turystack:end */}
+{/* turystack:if sign_up_email_code */}
+  "email_code": "482913",
+{/* turystack:end */}
+{/* turystack:if phone_required */}
+  "phone": "+5511998877665",
+{/* turystack:end */}
+{/* turystack:if sign_up_phone_code */}
+  "phone_code": "730164",
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+  "password": "uma senha comprida",
+{/* turystack:end */}
+  "time_zone": "America/Sao_Paulo"
+}
+```
+
+## Passos
+
+{/* turystack:if sign_up_email_code || sign_up_phone_code */}
+1. O contato recebe um código; errado ou vencido, `iam.verification_failed`.
+{/* turystack:end */}
+1. A conta é criada; com um contato já usado, `iam.already_registered`.
+{/* turystack:if company && !workspaces */}
+1. A organização nasce com o nome informado, e a pessoa vira `owner` dela.
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+1. A organização nasce com o local padrão, e a pessoa vira `owner` dela.
+{/* turystack:end */}
+{/* turystack:if !company */}
+1. A pessoa ganha o papel de cliente.
+{/* turystack:end */}
+1. A sessão abre, sem pedir a prova de novo.
+{/* turystack:if email_verification */}
+
+## Confirmar o e-mail
+
+No perfil, a pessoa pede um código com `POST profile:send-verification-code` e o envia a `POST profile:verify-contact`.
+{/* turystack:if sign_up_phone_code */}
+
+Até ser confirmado, o e-mail não serve para entrar, e outra pessoa pode usá-lo.
+{/* turystack:end */}
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-17` | Só o app de quem usa o produto abre conta; o `backoffice` nunca. |
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| O contato já é de uma conta, mesmo excluída | `iam.already_registered` |
+{/* turystack:if sign_up_email_code || sign_up_phone_code */}
+| O código está errado, vencido ou já foi usado | `iam.verification_failed` |
+{/* turystack:end */}
+{/* turystack:if sign_up_email_code || sign_up_phone_code */}
+| Códigos demais para o mesmo contato | `iam.otp_limit_exceeded` |
+{/* turystack:end */}
+{/* turystack:if phone_required && !phone_proof */}
+| O telefone já é de outra conta | `iam.phone_taken` |
+{/* turystack:end */}
+| O cadastro foi aberto pelo `backoffice` | `iam.sign_up_closed` |
+
+## Critérios de aceite
+
+- `IAM-AC-20` — dado um contato que já tem conta, quando alguém se cadastra com ele, então `iam.already_registered`.

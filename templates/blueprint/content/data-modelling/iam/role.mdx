@@ -1,0 +1,113 @@
+---
+title: Role
+description: Uma linha por papel.
+---
+
+Uma linha é um papel: um conjunto de permissões com nome. A tabela é `iam_role`.
+
+Regras de negócio em [`role`](/domains/iam/role).
+
+**Prefixo do id:** `rol`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `role_id` | `text` | não | Id prefixado `rol_…`, gerado no insert. |
+{/* turystack:if company */}
+| `organization_id` | `text` → `iam_organization` | sim | Dona do papel. Nulo: papel do produto. |
+| `kind` | `text` | não | Ver Enums. |
+{/* turystack:else */}
+| `audience` | `text` | não | Ver Enums. |
+{/* turystack:end */}
+| `key` | `text` | não | Nome estável, tirado do nome na criação. |
+{/* turystack:if localized_content */}
+| `name` | `jsonb` | não | Nome, com a tradução de cada idioma. |
+| `name_source_locale` | `text` | sim | Idioma em que o nome foi escrito. |
+| `name_reference` | `text` gerada | sim | O nome como foi escrito. |
+| `name_<idioma>` | `text` gerada | sim | Uma por idioma: é ela que a lista ordena e busca. |
+| `description` | `jsonb` | sim | O que o papel faz, com a tradução de cada idioma. |
+| `description_source_locale` | `text` | sim | Idioma em que a descrição foi escrita. |
+| `i18n_revision` | `integer` | não | Sobe a cada mudança de texto. |
+{/* turystack:else */}
+| `name` | `text` | não | Nome, até 80 caracteres. |
+| `description` | `text` | sim | O que o papel faz, até 280 caracteres. |
+{/* turystack:end */}
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+{/* turystack:if company */}
+
+**Únicos:** `(key) where organization_id is null` · `(organization_id, key) where organization_id is not null`.
+{/* turystack:else */}
+
+**Únicos:** `(key)`.
+{/* turystack:end */}
+
+## Relacionamentos
+{/* turystack:if company */}
+
+- `iam_organization` — opcional; dona do papel que ela criou.
+{/* turystack:else */}
+
+Nenhuma chave estrangeira. As tabelas que apontam para ela estão no [ERD](/data-modelling/erd).
+{/* turystack:end */}
+
+## Enums
+{/* turystack:if company */}
+
+### `kind`
+
+| Valor | Quando |
+|---|---|
+| `environment` | Papel do produto, igual em toda organização. |
+| `organization` | Papel criado para uma organização. |
+| `platform` | Papel da equipe da plataforma. |
+{/* turystack:else */}
+
+### `audience`
+
+| Valor | Quando |
+|---|---|
+| `customer` | Papel de quem usa o app do cliente. |
+| `platform` | Papel da equipe da plataforma. |
+{/* turystack:end */}
+
+## Exemplo
+
+```json
+{
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm",
+{/* turystack:if company */}
+  "organization_id": "org_00UTbS6uO030GzsnP45TGzmy",
+  "kind": "organization",
+{/* turystack:else */}
+  "audience": "platform",
+{/* turystack:end */}
+  "key": "atendimento",
+{/* turystack:if localized_content */}
+  "name": {
+    "$ref": "Atendimento"
+  },
+  "name_source_locale": null,
+  "name_reference": "Atendimento",
+  "description": {
+    "$ref": "Atende quem escreve para a equipe."
+  },
+  "description_source_locale": null,
+  "i18n_revision": 1,
+{/* turystack:else */}
+  "name": "Atendimento",
+  "description": "Atende quem escreve para a equipe.",
+{/* turystack:end */}
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "deleted_at": null,
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "deleted_by": null
+}
+```

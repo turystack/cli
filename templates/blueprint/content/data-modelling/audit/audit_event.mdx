@@ -1,0 +1,111 @@
+{/* turystack:file-if audit */}
+---
+title: Audit event
+description: Uma linha por ação confirmada.
+---
+
+Uma linha é uma ação confirmada: quem fez, o quê, quando e de onde. A tabela é `audit_event`.
+
+O worker grava a linha a partir do evento, e nenhuma escrita a muda depois.
+
+Regras em [Audit](/domains/audit).
+
+**Prefixo do id:** `aud`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `audit_event_id` | `text` | não | Id prefixado `aud_…`, gerado no insert. |
+{/* turystack:if company */}
+| `organization_id` | `text` → `iam_organization` | sim | Organização cujos dados mudaram. Nulo: a conta da própria pessoa. |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| `workspace_id` | `text` → `iam_workspace` | sim | Workspace da ação. Nulo: não é de um só. |
+{/* turystack:end */}
+| `actor_user_id` | `text` → `iam_user` | sim | Quem agiu. Nulo: nenhuma pessoa. |
+| `session_id` | `text` → `iam_session` | sim | Sessão por onde a pessoa agiu. |
+| `action` | `text` | não | Ação do catálogo, `AUDIT_EVENT_ACTIONS`. |
+| `actor_kind` | `text` | não | Ver Enums. |
+| `client` | `text` | sim | Aplicação da sessão, como estava na hora. |
+| `subject` | `jsonb` | não | Ids de que a ação trata e o nome que cada um tinha na hora. |
+| `changes` | `jsonb` | não | `{ campo: { before, after } }`; `{}` quando nada declarado mudou. |
+| `ip_address` | `text` | sim | Origem da requisição de uma pessoa. |
+| `user_agent` | `text` | sim | Agente da requisição de uma pessoa. |
+| `correlation_code` | `text` | sim | Id de correlação da requisição que originou o fato. |
+| `fact_reference` | `text` | não | `<action>:<id do fato>`: o mesmo fato recebido de novo não grava outra linha. |
+| `occurred_at` | `timestamptz` | não | Quando a ação valeu; a lista ordena por ele. |
+| `created_at` | `timestamptz` | não | Quando o histórico gravou. |
+| `updated_at` | `timestamptz` | não | Igual a `created_at`. |
+
+**Únicos:** `(fact_reference)`.
+
+**Índices:**
+
+{/* turystack:if company */}
+- `(organization_id, occurred_at desc, audit_event_id desc)`
+- `(organization_id, action, occurred_at desc)`
+{/* turystack:else */}
+- `(occurred_at desc, audit_event_id desc)`
+- `(action, occurred_at desc)`
+{/* turystack:end */}
+- `(actor_user_id, occurred_at desc)`
+
+## Relacionamentos
+
+- `iam_user` — quem agiu.
+- `iam_session` — a sessão por onde a pessoa agiu.
+{/* turystack:if company */}
+- `iam_organization` — a organização cujos dados mudaram.
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+- `iam_workspace` — o workspace da ação.
+{/* turystack:end */}
+
+## Enums
+
+### `actor_kind`
+
+| Valor | Quando |
+|---|---|
+| `user` | Uma pessoa, por uma sessão do produto. |
+| `operator` | A equipe da plataforma, pelo `backoffice`. |
+| `system` | Um consumidor de evento ou uma rotina. |
+| `provider` | Um webhook. |
+
+## Exemplo
+
+```json
+{
+  "audit_event_id": "aud_00UWauBjR4QwttuXXK4Z19qT",
+{/* turystack:if company */}
+  "organization_id": null,
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+  "workspace_id": null,
+{/* turystack:end */}
+  "actor_user_id": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "session_id": "ses_00UTbTz3Q02vbMIZo4Vbukdc",
+  "action": "role_updated",
+  "actor_kind": "operator",
+  "client": "backoffice",
+  "subject": {
+    "key": "support",
+    "name": "Customer care",
+    "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm"
+  },
+  "changes": {
+    "name": {
+      "after": "Customer care",
+      "before": "Support"
+    }
+  },
+  "ip_address": "189.40.12.77",
+  "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+  "correlation_code": "6f1c2a9e-4b7d-4e0a-9c3f-2d8e5b1a7c40",
+  "fact_reference": "role_updated:rol_00UTbRnXx02ycDK28bqmNXUm",
+  "occurred_at": "2026-09-07T09:41:33.000Z",
+  "created_at": "2026-09-07T09:41:34.000Z",
+  "updated_at": "2026-09-07T09:41:34.000Z"
+}
+```

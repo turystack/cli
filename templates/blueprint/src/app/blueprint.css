@@ -1,0 +1,2800 @@
+/*
+ * Estrutura dos componentes do blueprint: a casca (marca, entrada, cabeçalho,
+ * início) e as seções Docs, Board e Design. Só usa tokens (global.css +
+ * direction.css); nenhuma cor ou fonte literal mora aqui.
+ */
+
+/* ---------- Marca do blueprint: símbolo + nome + "Blueprint" ---------- */
+
+.blueprint-brand {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.blueprint-brand[data-size="lg"] {
+  gap: 0.75rem;
+  font-size: 1.5rem;
+}
+
+.blueprint-brand__logo {
+  display: inline-flex;
+  width: 1.6em;
+  height: 1.6em;
+  flex-shrink: 0;
+}
+
+.blueprint-brand__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blueprint-brand__suffix {
+  color: var(--muted-foreground);
+  font-weight: 450;
+}
+
+/* ---------- Tela de entrada: um cartão — marca, frase, o que há no docs, código ---------- */
+
+.blueprint-sign-in {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.blueprint-sign-in__theme {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+}
+
+.blueprint-sign-in__card {
+  width: 100%;
+  max-width: 42rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--background);
+  padding: 3rem;
+}
+
+.blueprint-sign-in__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 2.5rem;
+  text-align: center;
+}
+
+.blueprint-sign-in__logo {
+  display: flex;
+  margin: 0;
+  line-height: 0;
+}
+
+.blueprint-sign-in__header p {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.blueprint-sign-in__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.blueprint-sign-in__grid > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--muted);
+  padding: 1rem;
+}
+
+.blueprint-sign-in__grid-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.blueprint-sign-in__grid-title svg {
+  color: var(--brand-strong);
+}
+
+.blueprint-sign-in__grid-description {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.blueprint-sign-in__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 2rem;
+}
+
+.blueprint-sign-in__label {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.blueprint-sign-in__footer .blueprint-code-input {
+  max-width: 22rem;
+}
+
+.blueprint-code-input {
+  width: 100%;
+  height: 3rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  letter-spacing: 0.3em;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.blueprint-code-input:focus-visible {
+  border-color: var(--brand);
+  outline: 3px solid color-mix(in oklab, var(--brand) 30%, transparent);
+  outline-offset: 0;
+}
+
+.blueprint-code-input[aria-invalid="true"] {
+  border-color: var(--destructive);
+  outline-color: color-mix(in oklab, var(--destructive) 30%, transparent);
+}
+
+/* ---------- Cabeçalho + abas ---------- */
+
+:root {
+  --blueprint-header-row: 60px;
+  --docs-tabs-row: 44px;
+}
+
+.blueprint-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in oklab, var(--background) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+/*
+ * Literal em px: o Nextra lê esta variável para o rootMargin do
+ * IntersectionObserver do sumário, que não aceita calc(). É a soma das duas
+ * linhas acima; quem muda uma linha muda esta soma junto.
+ */
+:root:has(.blueprint-header) {
+  --nextra-navbar-height: 104px;
+}
+
+.blueprint-header .nextra-navbar {
+  --nextra-navbar-height: var(--blueprint-header-row);
+  position: relative;
+}
+
+.blueprint-header .nextra-navbar-blur {
+  display: none;
+}
+
+/* As abas do Nextra viram a nossa linha de abas; a lista dele some. */
+.blueprint-header .nextra-navbar nav > .nextra-scrollbar {
+  display: none;
+}
+
+/* A régua fica dentro da linha (sombra inset), então a altura do cabeçalho é
+   exatamente header-row + tabs-row = --nextra-navbar-height. */
+.docs-tabs {
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.docs-tabs__list {
+  display: flex;
+  height: var(--docs-tabs-row);
+  max-width: var(--nextra-content-width);
+  margin: 0 auto;
+  align-items: stretch;
+  gap: 1.5rem;
+  overflow-x: auto;
+  padding: 0 max(env(safe-area-inset-left), 1.5rem);
+  scrollbar-width: none;
+}
+
+.docs-tabs__tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4375rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.docs-tabs__tab:hover {
+  color: var(--foreground);
+}
+
+.docs-tabs__tab[data-active] {
+  border-bottom-color: var(--foreground);
+  color: var(--foreground);
+}
+
+.docs-tabs__tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  border-radius: calc(var(--radius) * 0.6);
+}
+
+/* ---------- Tema e saída ---------- */
+
+.blueprint-theme-toggle {
+  display: inline-flex;
+  min-width: 0;
+  margin: 0;
+  align-items: center;
+  gap: 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--background);
+  padding: 0.125rem;
+}
+
+.blueprint-theme-toggle__option,
+.blueprint-sign-out__button {
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.blueprint-theme-toggle__option:hover,
+.blueprint-sign-out__button:hover {
+  color: var(--foreground);
+}
+
+.blueprint-theme-toggle__option[data-selected] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.blueprint-sign-out__button {
+  height: 2rem;
+  width: 2rem;
+  border: 1px solid var(--border);
+}
+
+.blueprint-theme-toggle__option:focus-visible,
+.blueprint-sign-out__button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* ---------- Cabeçalho da página ---------- */
+
+.docs-page-header {
+  margin: 1rem 0 2.25rem;
+}
+
+.docs-page-header h1 {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: var(--docs-h1-size, 2.25rem);
+  font-weight: var(--docs-heading-weight, 650);
+  letter-spacing: var(--docs-heading-tracking, -0.02em);
+  line-height: 1.12;
+}
+
+.docs-page-header p {
+  max-width: 40rem;
+  margin: 0.75rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+/* ---------- Entrada (Produto) ---------- */
+
+.docs-hero {
+  margin: 1rem 0 3rem;
+}
+
+.docs-hero__title {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-weight: var(--docs-heading-weight, 650);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.docs-hero__description {
+  max-width: 38rem;
+  margin: 1rem 0 0;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+.docs-hero__sections {
+  display: grid;
+  margin-top: 2.5rem;
+}
+
+.docs-section-card {
+  display: grid;
+  align-content: start;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.875rem;
+  row-gap: 0.25rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.docs-section-card__icon {
+  display: inline-flex;
+  grid-row: 1 / span 2;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+}
+
+.docs-section-card__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.docs-section-card__description {
+  grid-column: 2;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.docs-section-card:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* ---------- Callout ---------- */
+
+.docs-callout {
+  --callout-color: var(--info);
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding: 0.875rem 1rem;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.docs-callout[data-type="warning"] {
+  --callout-color: var(--warning);
+}
+
+.docs-callout[data-type="error"] {
+  --callout-color: var(--destructive);
+}
+
+.docs-callout[data-type="success"] {
+  --callout-color: var(--success);
+}
+
+.docs-callout[data-type="idea"] {
+  --callout-color: var(--brand-strong);
+}
+
+.docs-callout__icon {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+  color: var(--callout-color);
+}
+
+.docs-callout__body {
+  min-width: 0;
+}
+
+.docs-callout__title {
+  margin: 0 0 0.125rem;
+  font-weight: 600;
+}
+
+.docs-callout__content > :first-child {
+  margin-top: 0;
+}
+
+/* ---------- Cards, Steps, Mermaid ---------- */
+
+.docs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.docs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.2);
+  background: var(--card);
+  color: var(--card-foreground);
+  padding: 1rem;
+  text-decoration: none;
+}
+
+.docs-card[data-link] {
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.docs-card[data-link]:hover {
+  border-color: var(--brand);
+}
+
+.docs-card[data-link]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.docs-card__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.docs-card__arrow {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+
+.docs-card__description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.docs-steps {
+  counter-reset: docs-step;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-step {
+  position: relative;
+  counter-increment: docs-step;
+  border-left: 1px solid var(--border);
+  margin-left: 0.875rem;
+  padding: 0 0 1.5rem 1.75rem;
+}
+
+.docs-step:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.docs-step::before {
+  content: counter(docs-step);
+  position: absolute;
+  top: 0;
+  left: -0.875rem;
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.docs-step > :first-child {
+  margin-top: 0.125rem;
+}
+
+.docs-mermaid {
+  line-height: 1.5;
+  display: flex;
+  justify-content: center;
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.2);
+  background: var(--diagram-background);
+  padding: 1.5rem 1rem;
+}
+
+.docs-mermaid[data-wide] {
+  justify-content: flex-start;
+  padding: 1rem;
+}
+
+.docs-mermaid[data-wide] svg {
+  flex-shrink: 0;
+  max-width: none;
+}
+
+.docs-mermaid__error {
+  color: var(--destructive);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
+/* ---------- Scalar (API Reference e Events) ---------- */
+
+.docs-api-reference {
+  margin-top: 1.5rem;
+  /* O Scalar desenha botões rente à borda; nada dele empurra a página para o lado. */
+  overflow-x: clip;
+}
+
+.docs-api-reference__pending {
+  min-height: 60vh;
+}
+
+/* Ids na primeira coluna (CAT-1, CAT-AC-2) não quebram no hífen. */
+article table td:first-child code {
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  /* Abas que não cabem rolam; o esmaecido avisa que há mais à direita. */
+  .docs-tabs__list {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  /* Tabela no celular: cabeçalho quebra e células apertam antes de rolar. */
+  article main > .docs-table > table tr > :is(th, td) {
+    padding-right: 0.625rem;
+    font-size: 0.8125rem;
+    white-space: normal;
+    hyphens: auto;
+  }
+
+  article main > .docs-table > table td code.nextra-code {
+    font-size: 0.75rem;
+  }
+}
+
+/* ---------- Detalhes: o texto longo da página, recolhido (DOC-19) ---------- */
+
+article main details[class] {
+  margin-top: 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+article main details > summary {
+  width: fit-content;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+article main details > summary:hover {
+  background: none;
+  color: var(--brand-strong);
+}
+
+article main details > summary svg {
+  margin-inline-start: 0;
+}
+
+article main details :is(p, li) {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+article main a > code {
+  white-space: nowrap;
+}
+
+article main .docs-table details[class] {
+  margin-top: 0.125rem;
+}
+
+article main .docs-table details > summary {
+  font-size: 0.8125rem;
+}
+
+article main .docs-table details ul {
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  list-style: disc;
+}
+
+article main .docs-table details li {
+  margin-block: 0.25rem;
+  font-size: inherit;
+}
+
+/* ---------- Sidebar: grupos sempre abertos, como títulos ----------
+ * O layout abre todas as pastas (defaultMenuCollapseLevel: Infinity). Aqui a
+ * pasta deixa de ser um botão: vira o título do grupo, sem chevron e sem
+ * recolher, e os itens dela ficam alinhados a ele, sem recuo nem trilho. */
+
+:is(.nextra-sidebar, .nextra-mobile-nav) li > button[data-href] {
+  margin-top: 1.25rem;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  font-weight: 600;
+  pointer-events: none;
+  cursor: default;
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav) li > button[data-href] > svg {
+  display: none;
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav) li > button[data-href] + div > ul::before {
+  display: none;
+}
+
+/* O nome da aba: título do sidebar. */
+:is(.nextra-sidebar, .nextra-mobile-nav) li:not(:has(> a, > button)) {
+  margin-top: 1.25rem;
+  padding-inline: 0.75rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Um grupo (domain, audience) começa com espaço e mostra até onde vai: os
+   itens dele ficam num trilho, então o próximo grupo nunca parece continuação. */
+:is(.nextra-sidebar, .nextra-mobile-nav) li:has(> button[data-href]) {
+  margin-top: 0.75rem;
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav) li > button[data-href] + div > ul {
+  margin-inline-start: 0.75rem !important;
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 0.5rem !important;
+}
+
+/* Entities, Flows: subtítulos dentro do trilho, com destaque. */
+:is(.nextra-sidebar, .nextra-mobile-nav) ul ul > li:not(:has(> a, > button)) {
+  margin-top: 0.75rem;
+  padding-inline: 0.75rem;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Uma pasta dentro de um grupo (as tags da API Reference) volta a ser menu:
+   abre e fecha, com chevron, no peso de um item. */
+:is(.nextra-sidebar, .nextra-mobile-nav) ul ul li > button[data-href] {
+  margin-top: 0;
+  color: var(--muted-foreground) !important;
+  font-weight: 400;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav) ul ul li > button[data-href] > svg {
+  display: block;
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav)
+  ul
+  ul
+  li
+  > button[data-href]
+  + div
+  > ul {
+  margin-inline-start: 0.75rem;
+}
+
+/* ---------- Breadcrumb: o nosso, com cada ancestral clicável ---------- */
+
+.nextra-breadcrumb {
+  display: none !important;
+}
+
+.docs-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.docs-breadcrumb__link {
+  border-radius: calc(var(--radius) * 0.5);
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.docs-breadcrumb__link:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-breadcrumb__link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.docs-breadcrumb__current {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* ---------- Endpoint no menu: método em selo + nome ---------- */
+
+.docs-endpoint {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* O link do menu quebra palavras por padrão; o endpoint fica numa linha. A
+   lista é um grid cujo item cresce com o conteúdo: sem travar a coluna e o
+   item, o nome passa da borda em vez de terminar em "…". */
+:is(.nextra-sidebar, .nextra-mobile-nav) ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav) li {
+  min-width: 0;
+}
+
+:is(.nextra-sidebar, .nextra-mobile-nav) a:has(> .docs-endpoint) {
+  min-width: 0;
+  overflow: hidden;
+  word-break: normal;
+}
+
+.docs-endpoint__method {
+  flex-shrink: 0;
+  width: 2.75rem;
+  border-radius: calc(var(--radius) * 0.5);
+  padding: 0.0625rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.docs-endpoint__method[data-method="get"] {
+  background: color-mix(in oklab, var(--success) 14%, transparent);
+  color: var(--success);
+}
+
+.docs-endpoint__method[data-method="post"] {
+  background: color-mix(in oklab, var(--info) 14%, transparent);
+  color: var(--info);
+}
+
+.docs-endpoint__method:is([data-method="put"], [data-method="patch"]) {
+  background: color-mix(in oklab, var(--warning) 16%, transparent);
+  color: var(--warning);
+}
+
+.docs-endpoint__method[data-method="delete"] {
+  background: color-mix(in oklab, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+
+.docs-endpoint__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Na API Reference o menu é mais largo: método + nome da operação. */
+/* Só aberto: recolhido, o Nextra usa w-20 e o botão continua funcionando. */
+.nextra-sidebar:not(.x\:w-20):has(.docs-endpoint) {
+  width: 20rem;
+}
+
+/* Texto que só a busca lê (páginas cujo corpo o Scalar desenha no browser). */
+.docs-search-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Board: progresso e colunas por status ---------- */
+
+.docs-board {
+  --board-open: var(--muted-foreground);
+  --board-doing: var(--info);
+  --board-blocked: var(--warning);
+  --board-done: var(--success);
+  --board-superseded: var(--muted-foreground);
+}
+
+.docs-board [data-status="open"] {
+  --status-color: var(--board-open);
+}
+
+.docs-board [data-status="doing"] {
+  --status-color: var(--board-doing);
+}
+
+.docs-board [data-status="blocked"] {
+  --status-color: var(--board-blocked);
+}
+
+.docs-board [data-status="done"] {
+  --status-color: var(--board-done);
+}
+
+.docs-board [data-status="superseded"] {
+  --status-color: var(--board-superseded);
+}
+
+/* O progresso na barra: "n de m", a barra fina e a porcentagem. */
+.docs-board__progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.docs-board__progress-label strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.docs-board__progress .docs-board__bar {
+  width: 6rem;
+  height: 0.375rem;
+}
+
+.docs-board__percent {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.docs-board__bar {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.docs-board__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--board-done);
+}
+
+/* As colunas dividem a largura; sem espaço, o board rola na horizontal. */
+.docs-board__kanban {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  overflow: auto hidden;
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+}
+
+.docs-board__column {
+  display: flex;
+  min-width: 16rem;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  border-radius: calc(var(--radius) * 1.25);
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+
+.docs-board__column-title {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.docs-board__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--status-color, var(--muted-foreground));
+}
+
+.docs-board__column-count {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.docs-board__status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--status-color, var(--muted-foreground)) 14%, transparent);
+  padding: 0.125rem 0.625rem;
+  color: color-mix(in oklab, var(--status-color, var(--muted-foreground)) 40%, var(--foreground));
+  font-size: 0.75rem;
+  font-weight: 550;
+}
+
+.docs-board__status::before {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--status-color, var(--muted-foreground));
+}
+
+.docs-board__tasks {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  overflow-y: auto;
+  margin: 0;
+  /* O respiro de cima é do anel de foco do primeiro cartão. */
+  padding: 0.125rem 0.5rem 0.5rem;
+  list-style: none;
+}
+
+/* ---------- Board: os filtros ---------- */
+
+.docs-board__filters {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  padding: 0.5rem 1rem;
+}
+
+.docs-board__search,
+.docs-board__select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.docs-board__search svg,
+.docs-board__select svg {
+  position: absolute;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.docs-board__search svg {
+  left: 0.75rem;
+}
+
+.docs-board__select svg {
+  right: 0.75rem;
+}
+
+.docs-board__search input,
+.docs-board__select select,
+.docs-board__toggle,
+.docs-board__clear {
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+.docs-board__search input {
+  width: 14rem;
+  padding: 0 0.75rem 0 2rem;
+}
+
+.docs-board__search input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.docs-board__select select {
+  max-width: 14rem;
+  padding: 0 2.25rem 0 0.875rem;
+  appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.docs-board__select select[data-active],
+.docs-board__toggle[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.docs-board__toggle,
+.docs-board__clear {
+  padding: 0 0.875rem;
+  cursor: pointer;
+}
+
+.docs-board__filters .docs-board__toggle {
+  margin-left: auto;
+}
+
+.docs-board__toggle span,
+.docs-board__found {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-board__clear {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-board__select select:hover,
+.docs-board__toggle:hover,
+.docs-board__clear:hover,
+.docs-board__icon-button:hover {
+  background: var(--muted);
+}
+
+.docs-board :is(input, select, button, a):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.docs-board__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.docs-board__empty p {
+  margin: 0;
+}
+
+.docs-board__problems {
+  flex-shrink: 0;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--destructive) 10%, var(--background));
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+/* ---------- Board: o cartão ---------- */
+
+.docs-board__card {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 0.625rem 0.75rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.docs-board__card:hover {
+  border-color: color-mix(in oklab, var(--foreground) 30%, var(--border));
+}
+
+.docs-board__card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.docs-board__card-top code {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.docs-board__owner {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-board__card-title {
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.docs-board__column[data-status="superseded"] .docs-board__card-title {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.docs-board__blocked {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.docs-board__blocked svg {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: color-mix(in oklab, var(--warning) 70%, var(--foreground));
+}
+
+.docs-board__chips,
+.docs-board__touches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.docs-board__chips > span,
+.docs-board__touches > div {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.375rem;
+}
+
+.docs-board__chips b,
+.docs-board__touches dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--foreground);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+/* O app abre a lista: é o que se vê da task. */
+.docs-board__chips > span[data-app] {
+  border-color: transparent;
+  background: var(--accent);
+}
+
+.docs-board__chips > span[data-app] b {
+  color: var(--accent-foreground);
+}
+
+.docs-board__card-counts {
+  display: flex;
+  gap: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.docs-board__card-counts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* ---------- Board: o painel da task e a evidência ampliada ---------- */
+
+.docs-board__panel,
+.docs-board__lightbox {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+}
+
+.docs-board__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: var(--overlay);
+  animation: docs-board-fade var(--duration-base) var(--ease-out);
+}
+
+.docs-board__panel-dialog {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: min(48rem, 100%);
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  outline: none;
+  background: var(--background);
+  color: var(--foreground);
+  animation: docs-board-slide var(--duration-base) var(--ease-out);
+}
+
+@keyframes docs-board-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes docs-board-slide {
+  from {
+    transform: translateX(2rem);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-board__backdrop,
+  .docs-board__panel-dialog {
+    animation: none;
+  }
+}
+
+.docs-board__panel-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.625rem 0.75rem 0.625rem 1.5rem;
+}
+
+.docs-board__panel-bar > code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.docs-board__icon-button {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.docs-board__panel-bar .docs-board__icon-button {
+  margin-left: auto;
+}
+
+.docs-board__panel-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.75rem;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 2.5rem;
+}
+
+.docs-board__heading {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.docs-board__heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.docs-board__heading .docs-board__blocked {
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--warning) 14%, transparent);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.docs-board__touches a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-board__section-title {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.docs-board__section-title span {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.docs-board__goal {
+  margin: 0;
+  max-width: 65ch;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.docs-board__tests,
+.docs-board__evidence,
+.docs-board__history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-board__tests {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.docs-board__test {
+  --state-color: var(--muted-foreground);
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.docs-board__test + .docs-board__test {
+  border-top: 1px solid var(--border);
+}
+
+.docs-board__test > .docs-board__status {
+  place-self: start;
+}
+
+.docs-board__test-meta > .docs-board__report,
+.docs-board__test-meta > .docs-board__missing {
+  font-size: inherit;
+}
+
+.docs-board__test[data-state="passed"] {
+  --state-color: var(--success);
+}
+
+.docs-board__test[data-state="failed"] {
+  --state-color: var(--destructive);
+}
+
+.docs-board__test-state {
+  display: flex;
+  height: 1.3125rem;
+  align-items: center;
+  gap: 0.375rem;
+  color: color-mix(in oklab, var(--state-color) 60%, var(--foreground));
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.docs-board__test p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.docs-board__test-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  margin-top: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.docs-board__test-meta > code,
+.docs-board__test-file {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.docs-board__test-file {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.docs-board__evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+.docs-board__figure {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.docs-board__figure :is(img, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+}
+
+.docs-board__figure video,
+.docs-board__enlarge {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.docs-board__figure video {
+  object-fit: contain;
+}
+
+.docs-board__enlarge {
+  position: relative;
+  padding: 0;
+  cursor: zoom-in;
+}
+
+.docs-board__enlarge > span {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  padding: 0.375rem;
+  color: var(--foreground);
+}
+
+.docs-board__figure figcaption {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.docs-board__figure figcaption b {
+  margin-right: 0.375rem;
+  color: var(--foreground);
+  font-weight: 550;
+}
+
+.docs-board__report {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-board__evidence + .docs-board__report {
+  margin-top: 0.875rem;
+}
+
+.docs-board__missing {
+  margin: 0;
+  color: color-mix(in oklab, var(--destructive) 70%, var(--foreground));
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.docs-board__facts {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.docs-board__facts > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.docs-board__facts dt,
+.docs-board__facts dd[data-pending] {
+  color: var(--muted-foreground);
+}
+
+.docs-board__facts dd {
+  margin: 0;
+}
+
+.docs-board__facts a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-board__ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.docs-board__id {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.6);
+  background: var(--muted);
+  padding: 0.0625rem 0.4375rem;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+a.docs-board__id:hover {
+  border-color: var(--ring);
+}
+
+.docs-board__id[data-state="retired"] {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.docs-board__id[data-state="unknown"] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.docs-board__task-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  padding: 0.5rem 0.75rem;
+  color: var(--foreground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.docs-board__task-link + .docs-board__task-link {
+  margin-top: 0.375rem;
+}
+
+.docs-board__task-link:hover {
+  background: var(--muted);
+}
+
+.docs-board__task-link > code {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.docs-board__task-link > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+
+.docs-board__history {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.docs-board__history li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.docs-board__history li > span:not(.docs-board__status) {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-board__none {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.docs-board__lightbox-dialog {
+  position: absolute;
+  inset: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  outline: none;
+  /* O clique ao lado da imagem cai no fundo e fecha. */
+  pointer-events: none;
+}
+
+.docs-board__lightbox-dialog > * {
+  pointer-events: auto;
+}
+
+.docs-board__lightbox-dialog img {
+  min-height: 0;
+  max-width: 100%;
+  border-radius: var(--radius);
+  object-fit: contain;
+}
+
+.docs-board__lightbox-dialog p {
+  margin: 0;
+  border-radius: 999px;
+  background: var(--background);
+  padding: 0.25rem 0.875rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+.docs-board__lightbox-dialog .docs-board__icon-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--background);
+}
+
+.docs-board__lightbox .docs-board__backdrop {
+  background: color-mix(in oklab, var(--overlay) 100%, black 60%);
+}
+
+/* ---------- Entrada, board e Design: páginas fora do Nextra ---------- */
+
+.blueprint-site {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.blueprint-site__header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in oklab, var(--background) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.blueprint-site__bar {
+  display: flex;
+  height: var(--blueprint-header-row);
+  max-width: 72rem;
+  margin: 0 auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0 1.5rem;
+}
+
+.blueprint-site__home {
+  display: inline-flex;
+  align-items: center;
+}
+
+.blueprint-site__actions {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.blueprint-back {
+  display: inline-flex;
+  margin: 0.5rem 0 -0.25rem -0.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  padding: 0.25rem 0.625rem 0.25rem 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.blueprint-back:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.blueprint-back:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.blueprint-home {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+.blueprint-home__intro {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.blueprint-home__logo {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.blueprint-home__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: var(--docs-heading-weight, 650);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.blueprint-home__description {
+  max-width: 34rem;
+  margin: 0.5rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.blueprint-home__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 960px) {
+  .blueprint-home__choices {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+}
+
+.blueprint-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.8);
+  background: var(--card);
+  padding: 1.5rem;
+  color: var(--foreground);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.blueprint-choice:hover {
+  border-color: color-mix(in oklab, var(--brand) 45%, var(--border));
+  box-shadow: var(--elevation-md);
+}
+
+.blueprint-choice:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Selo no canto superior direito do card: "Local" no Design. */
+.blueprint-choice__badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--muted);
+  padding: 0.0625rem 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1.25rem;
+}
+
+/* No blueprint publicado o Design fica à vista, desligado. */
+.blueprint-choice[data-disabled] {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+
+.blueprint-choice[data-disabled]:hover {
+  border-color: var(--border);
+}
+
+.blueprint-choice[data-disabled] .blueprint-choice__icon {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.blueprint-choice__icon {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.blueprint-choice__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.blueprint-choice__arrow {
+  color: var(--muted-foreground);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.blueprint-choice:hover .blueprint-choice__arrow {
+  color: var(--foreground);
+  transform: translateX(2px);
+}
+
+.blueprint-choice__description {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.blueprint-choice__sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: auto 0 0;
+  padding: 1rem 0 0;
+  list-style: none;
+}
+
+.blueprint-choice__sections li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.625rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.blueprint-choice__board {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: auto 0 0;
+  padding-top: 1rem;
+}
+
+.blueprint-choice__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.blueprint-choice__progress-label {
+  display: flex;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.blueprint-choice__progress-label > span {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.blueprint-choice__counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blueprint-choice__counts li {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.375rem 0.5rem;
+}
+
+.blueprint-choice__counts strong {
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.blueprint-choice__counts li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+/* A cor do status vai no ponto: em texto, o amarelo some no tema claro. */
+.blueprint-choice__counts li > span::before {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--status-color);
+  content: "";
+}
+
+.blueprint-choice__updated {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 720px) {
+  .blueprint-home__choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .blueprint-home {
+    padding-top: 2.5rem;
+  }
+}
+
+/* ---------- Design: a barra em cima, o app no resto da tela, os cenários ao lado ---------- */
+
+.blueprint-site:has(.blueprint-screen) {
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.blueprint-site:has(.blueprint-screen) .blueprint-site__bar {
+  max-width: none;
+  padding: 0 1rem;
+}
+
+/* A tela fora do docs (Board, Brand, Design): a barra e, abaixo, o conteúdo. */
+.blueprint-screen {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.blueprint-screen__body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  background: var(--background);
+}
+
+.blueprint-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+
+.blueprint-toolbar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  padding: 0.5rem 1rem;
+}
+
+.blueprint-toolbar__row .blueprint-back {
+  margin: 0 0 0 -0.5rem;
+}
+
+.blueprint-toolbar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.blueprint-toolbar__actions {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.blueprint-toolbar__note {
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.docs-design__button {
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+.docs-design__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.docs-design__button[data-icon] {
+  width: 2rem;
+  padding: 0;
+  color: var(--muted-foreground);
+}
+
+.docs-design__button:hover:not(:disabled) {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.docs-design__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.docs-design__button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.docs-design__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-design__status::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--border);
+  content: "";
+}
+
+.docs-design__status[data-state="online"]::before {
+  background: var(--success);
+}
+
+.docs-design__status[data-state="offline"]::before {
+  background: var(--destructive);
+}
+
+/* ---------- App e sessão: um segmento, tudo à vista ---------- */
+
+.design-segment {
+  display: inline-flex;
+  min-width: 0;
+  margin: 0;
+  gap: 0.125rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--muted);
+  padding: 0.125rem;
+}
+
+.design-segment :is(button, a) {
+  height: 1.75rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  padding: 0 0.75rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+.design-segment :is(button, a):hover {
+  color: var(--foreground);
+}
+
+.design-segment :is([aria-pressed="true"], [aria-current="true"]) {
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.design-segment button:focus-visible,
+.design-option:focus-visible,
+.design-link:focus-visible,
+.design-subject summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.design-count {
+  min-width: 1.25rem;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  padding: 0 0.375rem;
+  color: var(--brand-strong);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* ---------- Cenários: busca, a página, as outras operações e o que mudou ---------- */
+
+.design-panel {
+  position: relative;
+  display: flex;
+  width: 22rem;
+  min-height: 0;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--background);
+}
+
+.design-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0.5rem 1rem;
+}
+
+.design-panel__header h2,
+.design-group__header h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.design-panel__header h2 {
+  font-size: 1rem;
+}
+
+.design-search {
+  position: relative;
+  display: flex;
+  margin: 0 1rem 0.75rem;
+  align-items: center;
+  color: var(--muted-foreground);
+}
+
+.design-search svg {
+  position: absolute;
+  left: 0.75rem;
+  pointer-events: none;
+}
+
+.design-search input {
+  width: 100%;
+  height: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  padding: 0 0.75rem 0 2.125rem;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+.design-search input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.design-search input:focus-visible {
+  border-color: var(--brand);
+  outline: 1px solid var(--brand);
+}
+
+.design-panel__body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.5rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  padding: 1rem;
+}
+
+.design-group__header {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.design-group__header h3 {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+}
+
+.design-group__header code {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-group__header > span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-panel__note,
+.design-operation__note {
+  margin: 0.5rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.design-operation__note {
+  margin: 0;
+}
+
+.design-page-state,
+.design-options {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border: 0;
+  padding: 0;
+}
+
+.design-page-state {
+  margin-top: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--muted);
+  padding: 0.625rem 0.75rem;
+}
+
+.design-page-state legend {
+  float: left;
+  width: 100%;
+  padding: 0 0 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.design-option {
+  height: 1.625rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--background);
+  padding: 0 0.625rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.design-option:hover {
+  border-color: var(--muted-foreground);
+  color: var(--foreground);
+}
+
+.design-option[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+.design-option[aria-pressed="true"][data-default] {
+  border-color: var(--muted-foreground);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.design-operations {
+  display: flex;
+  margin: 0;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.design-operation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0;
+}
+
+.design-operation:last-child {
+  border-bottom: 0;
+}
+
+.design-operation__name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.design-operation[data-changed] .design-operation__summary {
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+.design-operation__name code {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+.design-subject {
+  border-bottom: 1px solid var(--border);
+}
+
+.design-subject summary {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: calc(var(--radius) * 0.5);
+  padding: 0.625rem 0;
+  cursor: pointer;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.design-subject summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-subject summary svg {
+  color: var(--muted-foreground);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.design-subject[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.design-subject summary span {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-subject .design-operations {
+  padding-left: 1.25rem;
+}
+
+.design-panel__footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 0.625rem;
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 1rem 1rem;
+}
+
+.design-panel__footer .design-group__header .design-link {
+  margin-left: auto;
+}
+
+.design-panel__reset {
+  align-self: stretch;
+}
+
+.design-link {
+  display: inline-flex;
+  min-height: 1.5rem;
+  align-items: center;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0 0.25rem;
+  color: var(--brand-strong);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+.design-link:hover {
+  text-decoration: underline;
+}
+
+.design-changes {
+  max-height: 9rem;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.design-changes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.125rem 0;
+  font-size: 0.8125rem;
+}
+
+.design-changes span,
+.design-changes strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-changes strong {
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+/* ---------- O palco: o app de borda a borda ---------- */
+
+.docs-design__stage {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.docs-design__viewport {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  background: var(--background);
+}
+
+/* Um iframe por app, empilhados: só o ativo aparece, e só depois do `load`. */
+.docs-design__frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  visibility: hidden;
+}
+
+.docs-design__frame[data-active][data-loaded] {
+  visibility: visible;
+}
+
+.docs-design__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.docs-design__spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--border);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: docs-design-spin 0.8s linear infinite;
+}
+
+@keyframes docs-design-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-design__spinner {
+    animation: none;
+  }
+}
+
+/* O contrato caiu com o app aberto: a moldura continua montada por baixo. */
+.docs-design__offline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--background);
+}
+
+.docs-design__empty {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.docs-design__empty h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.docs-design__empty p {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.docs-design__empty code {
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+/* ---------- Brand: a marca de packages/brand e o tema dos apps, ao vivo ---------- */
+
+.brand-page {
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 4rem;
+}
+
+.brand-section {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 2.5rem;
+}
+
+.brand-section:first-child {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 1rem;
+}
+
+.brand-section__header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.brand-section__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.brand-section__description {
+  max-width: 46rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+}
+
+.brand-page code {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.brand-page figure {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.brand-page figcaption {
+  display: grid;
+  gap: 0.125rem;
+  font-size: 0.875rem;
+}
+
+.brand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1.5rem 1rem;
+}
+
+.brand-grid--wide {
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+
+/* As cores daqui são as da marca, claras: o SVG que se adapta ao tema fica no claro. */
+.brand-surface {
+  display: flex;
+  flex-wrap: wrap;
+  color-scheme: light;
+  min-height: 12rem;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  padding: 2rem;
+}
+
+.brand-surface img {
+  max-width: 100%;
+  flex-shrink: 0;
+  height: auto;
+}
+
+.brand-swatch__chip {
+  display: block;
+  height: 5rem;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.brand-type {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--card);
+  padding: 1.5rem;
+}
+
+.brand-type__sample {
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+.brand-box {
+  display: block;
+  height: 5rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.brand-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.brand-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 0 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Card Brand na entrada: as cores da marca. */
+.blueprint-choice__swatches {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.blueprint-choice__swatches > span {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}

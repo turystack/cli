@@ -1,0 +1,110 @@
+---
+title: Otp
+description: Uma linha por código pedido.
+---
+
+Uma linha é um código de uso único pedido por alguém. A tabela é `iam_otp`.
+
+Limites e prazo em [Entrar](/domains/iam/sign-in).
+
+**Prefixo do id:** `otp`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `otp_id` | `text` | não | Id prefixado `otp_…`, gerado no insert. |
+| `user_id` | `text` → `iam_user` | sim | Dono do contato. Nulo: nenhuma conta o tem. |
+| `purpose` | `text` | não | Ver Enums. |
+| `channel` | `text` | não | Ver Enums. |
+| `target` | `text` | não | Contato para onde o código vai. |
+| `code_hash` | `text` | não | Hash do código; o texto puro só existe na mensagem. |
+| `attempts` | `integer` | não | Tentativas erradas. Começa em 0. |
+| `expires_at` | `timestamptz` | não | 10 minutos depois do pedido. |
+| `consumed_at` | `timestamptz` | sim | Nulo até ser usado ou trocado por outro. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+
+**Únicos:** nenhum.
+
+**Índices:** `(user_id, purpose) where consumed_at is null` · `(purpose, target, created_at)`.
+
+## Relacionamentos
+
+- `iam_user` — opcional; a conta dona do contato.
+
+## Enums
+
+### `purpose`
+
+| Valor | Quando |
+|---|---|
+{/* turystack:if email_proof */}
+| `email_change` | Provar o e-mail novo numa troca. |
+{/* turystack:end */}
+{/* turystack:if email_verification */}
+| `email_verification` | Confirmar o e-mail digitado no cadastro. |
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+| `password_reset` | Recuperar a senha. |
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+| `phone_change` | Provar o telefone novo numa troca. |
+{/* turystack:end */}
+{/* turystack:if phone && !phone_proof */}
+| `phone_verification` | Reservado: nenhuma rota pede este código. |
+{/* turystack:end */}
+{/* turystack:if sign_in_code */}
+| `sign_in` | Entrar com código. |
+{/* turystack:end */}
+{/* turystack:if contact_code */}
+| `sign_up` | Provar um contato antes de a conta existir. |
+{/* turystack:end */}
+
+### `channel`
+
+| Valor | Quando |
+|---|---|
+{/* turystack:if email_proof || !phone_proof */}
+| `email` | O contato é um e-mail. |
+{/* turystack:end */}
+{/* turystack:if phone_proof */}
+| `whatsapp` | O contato é um telefone. |
+{/* turystack:end */}
+
+## Exemplo
+
+```json
+{
+  "otp_id": "otp_00UTbTj2G02x1IssiKt1PhOS",
+  "user_id": "usr_00UTbTGAj02vptbQdLyYx7M8",
+{/* turystack:if sign_in_password */}
+  "purpose": "password_reset",
+{/* turystack:end */}
+{/* turystack:if sign_in_code && !sign_in_password */}
+  "purpose": "sign_in",
+{/* turystack:end */}
+{/* turystack:if !sign_in_code && !sign_in_password && email_proof */}
+  "purpose": "email_change",
+{/* turystack:end */}
+{/* turystack:if !sign_in_code && !sign_in_password && !email_proof && phone_proof */}
+  "purpose": "phone_change",
+{/* turystack:end */}
+{/* turystack:if !sign_in_code && !sign_in_password && !email_proof && !phone_proof */}
+  "purpose": "sign_up",
+{/* turystack:end */}
+{/* turystack:if email_proof || !phone_proof */}
+  "channel": "email",
+  "target": "ana@exemplo.com",
+{/* turystack:else */}
+  "channel": "whatsapp",
+  "target": "+5511998877665",
+{/* turystack:end */}
+  "code_hash": "9f2c4e1a7b3d5f6081a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708",
+  "attempts": 0,
+  "expires_at": "2026-11-01T14:30:02.000Z",
+  "consumed_at": null,
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z"
+}
+```

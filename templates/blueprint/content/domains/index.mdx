@@ -1,0 +1,32 @@
+---
+title: Overview
+description: O que cada domain decide.
+---
+
+{/* turystack:unfilled */}
+
+Cada domain tem um **Overview**, uma página por **entity** e, quando precisa, uma por **flow**.
+
+Regras e critérios levam o prefixo do domain (`IAM-13`); tasks e testes citam esse id.
+
+| Domain | Prefixo | O que decide |
+|---|---|---|
+{/* turystack:if company */}
+| [IAM](/domains/iam) | `IAM` | Quem entra, em qual organização e com qual `role`. |
+{/* turystack:else */}
+| [IAM](/domains/iam) | `IAM` | Quem entra e como prova quem é. |
+{/* turystack:end */}
+{/* turystack:if audit */}
+| [Audit](/domains/audit) | `ADT` | Quem fez o quê, quando e de onde. |
+{/* turystack:end */}
+
+## Como se relacionam
+
+Um domain nunca lê a tabela de outro: chama as operações dele ou reage aos eventos que ele publica.
+
+| Domain | Usa de outro domain |
+|---|---|
+{/* turystack:if audit */}
+| Audit | Reage aos eventos do IAM: cada ação do catálogo vira uma linha do histórico. |
+{/* turystack:end */}
+| preencher: domain | preencher: a operação que chama ou o evento a que reage |

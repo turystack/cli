@@ -1,0 +1,6 @@
+export const APPLICATION_CODE_PATTERN = [
+  3,
+  3,
+]
+
+export const APPLICATION_CODE_PLACEHOLDER = '000000'

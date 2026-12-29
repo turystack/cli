@@ -1,0 +1,122 @@
+{/* turystack:file-if sign_in_social */}
+---
+title: User social identity
+description: Contas sociais vinculadas.
+---
+
+Uma `user_social_identity` liga a conta da pessoa a uma conta de provedor. Com ela, a pessoa entra sem digitar nada.
+
+Dono: `iam_user_social_identity`.
+
+Modelagem: [`user_social_identity`](/data-modelling/iam/user_social_identity).
+
+Provedores ligados neste projeto:
+
+{/* turystack:if sign_in_apple */}
+- Apple
+{/* turystack:end */}
+{/* turystack:if sign_in_google */}
+- Google
+{/* turystack:end */}
+{/* turystack:if sign_in_facebook */}
+- Facebook
+{/* turystack:end */}
+{/* turystack:if sign_in_microsoft */}
+- Microsoft
+{/* turystack:end */}
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> vinculada: entrar com o provedor
+  vinculada --> [*]: desvincular`} />
+
+Transição fora do diagrama é ilegal.
+
+## Ações por audience
+
+| Ação | `__PERSON_AUDIENCE__` | `backoffice` |
+|---|---|---|
+| Ver as próprias contas vinculadas | Sim | Sim |
+| Desvincular | Sim | Sim |
+
+O vínculo nasce em [Entrar](/domains/iam/sign-in): não há rota própria para criá-lo.
+
+```json filename="Exemplo · conta vinculada no perfil"
+{
+  "user_social_identity_id": "usi_00UTbTGAT02vptbQdLyYx7M8",
+  "provider_email": "ana@exemplo.com",
+  "created_at": "2026-11-01T14:20:02.000Z"
+}
+```
+
+## Ações
+
+### Desvincular
+
+`DELETE user-social-identities/{user_social_identity_id}` apaga o vínculo e responde o perfil já atualizado.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| É a única forma de entrar na conta | `iam.last_sign_in_method` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.user_social_identity_deleted` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `user_social_identity_unlinked`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-5` | Ninguém desvincula a última forma de entrar na própria conta. |
+| `IAM-6` | Uma conta de provedor pertence a uma pessoa só. |
+
+Contam como outra forma de entrar:
+
+- outra conta social vinculada;
+{/* turystack:if sign_in_password */}
+- uma senha;
+{/* turystack:end */}
+{/* turystack:if sign_in_email_code */}
+- um e-mail verificado, que recebe o código;
+{/* turystack:end */}
+{/* turystack:if sign_in_phone_code */}
+- um telefone verificado, que recebe o código;
+{/* turystack:end */}
+- nenhuma outra.
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| É a única forma de entrar na conta | `iam.last_sign_in_method` |
+| A conta vinculada não existe ou é de outra pessoa | `iam.social_identity_not_found` |
+
+## Critérios de aceite
+
+- `IAM-AC-6` — dada uma conta com uma forma de entrar só, quando a pessoa desvincula, então `iam.last_sign_in_method`.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.user_social_identity_created` | A pessoa entrou com o provedor pela primeira vez. |
+| `iam.user_social_identity_deleted` | A conta foi desvinculada. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

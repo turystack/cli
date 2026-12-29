@@ -1,0 +1,252 @@
+---
+title: Session
+description: Onde a pessoa está conectada.
+---
+
+Uma `session` é uma entrada de uma pessoa num app. Cada app abre a sua (`IAM-25`).
+
+Dono: `iam_session`.
+
+Modelagem: [`session`](/data-modelling/iam/session).
+{/* turystack:if company */}
+
+A sessão guarda a organização em que age. A pessoa pode trocar sem entrar de novo.
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+
+Ela também guarda o local, quando a pessoa age em um só.
+{/* turystack:end */}
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> active: entrar
+  active --> active: renovar
+  active --> revoked: sair, encerrar ou reuso
+  revoked --> [*]`} />
+
+Transição fora do diagrama é ilegal.
+
+Passado `expires_at`, a sessão deixa de valer sem que nada rode.
+
+## Ações por audience
+
+| Ação | `__PERSON_AUDIENCE__` | `backoffice` |
+|---|---|---|
+| Listar as próprias sessões abertas | Sim | Sim |
+| Encerrar uma | Sim | Sim |
+| Encerrar todas as outras | Sim | Sim |
+| Sair | Sim | Sim |
+{/* turystack:if company */}
+| Trocar de organização | Sim | — |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| Trocar de local | Sim | — |
+{/* turystack:end */}
+{/* turystack:if company */}
+
+```json filename="Exemplo · POST /api/v1/console/session:switch"
+{
+  "organization_id": "org_00UTbS6uO030GzsnP45TGzmy"
+}
+```
+{/* turystack:else */}
+
+```json filename="Exemplo · sessão na lista"
+{
+  "session_id": "ses_00UTbTz3Q02vbMIZo4Vbukdc",
+  "client": "customer",
+  "device": "Chrome · macOS",
+  "current": true,
+  "last_used_at": "2026-11-01T14:20:02.000Z"
+}
+```
+{/* turystack:end */}
+
+## Ações
+
+### Sair
+
+`POST session:sign-out` encerra a sessão do app e apaga os cookies dele.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.session_revoked` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `session_revoked`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Encerrar uma sessão
+
+`DELETE sessions/{session_id}` encerra uma sessão da própria pessoa.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.session_revoked` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `session_revoked`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Encerrar as outras
+
+`POST sessions:revoke-others` encerra todas, menos a que pediu.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.session_revoked`, um por sessão |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `session_revoked`, uma linha por sessão. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+{/* turystack:if company */}
+
+### Trocar de organização
+
+`POST session:switch` muda onde a sessão age, com o papel que a pessoa tem lá.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.session_scope_changed` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `session_scope_changed`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+
+### Trocar de local
+
+`POST session:switch-workspace` muda o local em que a sessão age.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.session_scope_changed` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `session_scope_changed`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-22` | Cada renovação troca o token de renovação; o anterior deixa de valer. |
+| `IAM-23` | Um token já trocado, apresentado de novo, encerra a sessão. |
+| `IAM-25` | Cada app tem a própria sessão; sair de um não encerra os outros. |
+| `IAM-41` | A sessão vence 7 dias depois da última renovação. |
+
+<details>
+<summary>Detalhes</summary>
+
+- Repetir o token anterior em até 30 segundos não é reuso: a resposta pode ter se perdido.
+- O token de renovação é guardado só como hash.
+- A lista mostra só as sessões que ainda valem, da mais recente à mais antiga.
+
+</details>
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| A sessão não existe, já acabou ou é de outra pessoa | `iam.session_not_found` |
+{/* turystack:if company */}
+| A pessoa não tem acesso ativo à organização pedida | `iam.out_of_scope` |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| A pessoa não alcança o local pedido | `iam.out_of_scope` |
+{/* turystack:end */}
+
+## Critérios de aceite
+
+- `IAM-AC-7` — dada a sessão de outra pessoa, quando alguém a encerra, então `iam.session_not_found`.
+- `IAM-AC-8` — dado um token trocado há mais de 30 segundos, quando ele volta, então a sessão é encerrada.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.session_created` | A pessoa entrou. |
+| `iam.session_rotated` | A sessão foi renovada. |
+| `iam.session_revoked` | A sessão foi encerrada. |
+{/* turystack:if company */}
+| `iam.session_scope_changed` | A pessoa trocou onde a sessão age. |
+| `iam.session_organization_changed` | A organização saiu da sessão, por ter sido excluída. |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| `iam.session_workspace_changed` | O local saiu da sessão, por ter sido excluído. |
+{/* turystack:end */}
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

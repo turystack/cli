@@ -1,0 +1,49 @@
+---
+title: Overview
+description: As tabelas de cada domain.
+---
+
+A modelagem é decidida aqui **antes** do código.
+
+Os schemas Zod seguem estas tabelas; um gate compara os dois e falha na divergência.
+
+## Convenções
+
+| Convenção | Regra |
+|---|---|
+| Nomes | Tabela no singular com o prefixo do domain, colunas em `snake_case`, enums em minúsculas. |
+| Ids | `<entity>_id`, `text`, com prefixo: `<prefixo>_` e 24 caracteres. <details><summary>Detalhes</summary>O repository gera o id no insert, ordenável pela criação. O prefixo tem de 2 a 4 letras minúsculas e é único entre as tabelas do projeto.</details> |
+| Dinheiro | Inteiro em centavos, com `currency` ao lado. |
+| Datas | `timestamptz`, ISO 8601 no wire. |
+| Remoção | Lógica: `deleted_at` e `deleted_by`. |
+| Auditoria | `created_at` e `updated_at` em toda tabela; `created_by` e `updated_by` onde uma pessoa escreve. |
+
+## Domains
+
+| Domain | Tabelas |
+|---|---|
+| [IAM](/data-modelling/iam/user) | `iam_user` |
+{/* turystack:if sign_in_social */}
+| [IAM](/data-modelling/iam/user_social_identity) | `iam_user_social_identity` |
+{/* turystack:end */}
+| [IAM](/data-modelling/iam/otp) | `iam_otp` |
+| [IAM](/data-modelling/iam/session) | `iam_session` |
+{/* turystack:if company */}
+| [IAM](/data-modelling/iam/organization) | `iam_organization` |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| [IAM](/data-modelling/iam/workspace) | `iam_workspace` |
+{/* turystack:end */}
+{/* turystack:if company */}
+| [IAM](/data-modelling/iam/membership) | `iam_membership` |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| [IAM](/data-modelling/iam/user_role) | `iam_user_role` |
+{/* turystack:end */}
+| [IAM](/data-modelling/iam/invitation) | `iam_invitation` |
+| [IAM](/data-modelling/iam/role) | `iam_role` |
+| [IAM](/data-modelling/iam/permission) | `iam_permission` |
+| [IAM](/data-modelling/iam/role_permission) | `iam_role_permission` |
+{/* turystack:if audit */}
+| [Audit](/data-modelling/audit/audit_event) | `audit_event` |
+{/* turystack:end */}

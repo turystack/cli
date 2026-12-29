@@ -1,0 +1,71 @@
+---
+title: Overview
+description: "preencher: o que __PROJECT_TITLE__ é, numa frase."
+hero: true
+---
+
+{/* turystack:unfilled */}
+
+## O que é
+
+preencher: o problema que o produto resolve, em um parágrafo curto.
+
+preencher: o que __PROJECT_TITLE__ faz sobre ele, em um parágrafo curto.
+
+## Atores
+
+| Ator | Quem é | O que faz |
+|---|---|---|
+{/* turystack:if company */}
+| Dono | Quem contrata __PROJECT_TITLE__ | Cuida da organização, da equipe e dos papéis. |
+{/* turystack:end */}
+| Operador | A equipe de __PROJECT_TITLE__ | Cuida da plataforma no `backoffice`. |
+| preencher: ator | preencher: quem é | preencher: o que faz |
+
+## Audiences
+
+Cada audience é uma superfície da API. As rotas estão em [API Reference](/api-reference).
+
+| Audience | Quem usa | Escopo |
+|---|---|---|
+{/* turystack:if app_console && company */}
+| `console` | A organização e a equipe dela | Uma organização |
+{/* turystack:end */}
+{/* turystack:if app_console && !company */}
+| `console` | A pessoa que usa __PROJECT_TITLE__ | A própria conta |
+{/* turystack:end */}
+{/* turystack:if app_backoffice */}
+| `backoffice` | A operação de __PROJECT_TITLE__ | Toda a plataforma |
+{/* turystack:end */}
+
+## Domains
+
+| Domain | O que decide |
+|---|---|
+{/* turystack:if company */}
+| [IAM](/domains/iam) | Quem entra, em qual organização e com qual `role`. |
+{/* turystack:else */}
+| [IAM](/domains/iam) | Quem entra e como prova quem é. |
+{/* turystack:end */}
+
+## Glossário
+
+{/* turystack:if company */}
+**Organização** — o negócio que usa __PROJECT_TITLE__, com a sua equipe e os seus dados.
+
+Evitar: empresa, tenant.
+
+{/* turystack:end */}
+{/* turystack:if company */}
+**Convite** — a oferta de entrada numa organização, com prazo para aceitar.
+{/* turystack:else */}
+**Convite** — a oferta de entrada na equipe da plataforma, com prazo para aceitar.
+{/* turystack:end */}
+
+Evitar: convocação.
+
+preencher: os outros termos do produto, cada um com a definição e a linha dos sinônimos a evitar.
+
+## Decisões
+
+Por que o projeto é construído como é: [Decisões](/overview/decisions).

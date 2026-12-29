@@ -1,0 +1,58 @@
+/*
+ * Os tokens vêm de __SCOPE__/theme/web, a mesma fonte dos apps: a cor da marca,
+ * light e dark, raio, elevação e faces. Aqui fica só o que é do blueprint,
+ * sempre apontando para um token do tema.
+ */
+
+@import '__SCOPE__/theme/web';
+
+:root {
+  --font-display: var(--font-heading);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+
+  --x-default-font-family: var(--font-sans);
+  --x-font-mono: var(--font-mono);
+  /* O Nextra pinta com gray e slate, numa escala fixa que ele mesmo inverte no
+     dark: aqui os dois viram neutros. */
+  --x-color-gray-50: oklch(0.985 0 0);
+  --x-color-gray-100: oklch(0.97 0 0);
+  --x-color-gray-200: oklch(0.922 0 0);
+  --x-color-gray-300: oklch(0.87 0 0);
+  --x-color-gray-400: oklch(0.708 0 0);
+  --x-color-gray-500: oklch(0.556 0 0);
+  --x-color-gray-600: oklch(0.439 0 0);
+  --x-color-gray-700: oklch(0.371 0 0);
+  --x-color-gray-800: oklch(0.269 0 0);
+  --x-color-gray-900: oklch(0.205 0 0);
+  --x-color-gray-950: oklch(0.145 0 0);
+  --x-color-slate-50: var(--x-color-gray-50);
+  --x-color-slate-100: var(--x-color-gray-100);
+  --x-color-slate-200: var(--x-color-gray-200);
+  --x-color-slate-300: var(--x-color-gray-300);
+  --x-color-slate-400: var(--x-color-gray-400);
+  --x-color-slate-500: var(--x-color-gray-500);
+  --x-color-slate-600: var(--x-color-gray-600);
+  --x-color-slate-700: var(--x-color-gray-700);
+  --x-color-slate-800: var(--x-color-gray-800);
+  --x-color-slate-900: var(--x-color-gray-900);
+  /* O primary do Nextra é a cor da marca, do fundo ao texto do tema. */
+  --x-color-primary-50: color-mix(in oklab, var(--primary) 5%, var(--background));
+  --x-color-primary-100: color-mix(in oklab, var(--primary) 10%, var(--background));
+  --x-color-primary-200: color-mix(in oklab, var(--primary) 20%, var(--background));
+  --x-color-primary-300: color-mix(in oklab, var(--primary) 35%, var(--background));
+  --x-color-primary-400: color-mix(in oklab, var(--primary) 55%, var(--background));
+  --x-color-primary-500: color-mix(in oklab, var(--primary) 75%, var(--background));
+  --x-color-primary-600: var(--brand-strong);
+  --x-color-primary-700: var(--brand-strong);
+  --x-color-primary-800: color-mix(in oklab, var(--primary) 40%, var(--foreground));
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}

@@ -1,0 +1,55 @@
+{/* turystack:file-if workspaces */}
+---
+title: Workspace
+description: Uma linha por local.
+---
+
+Uma linha é um local de uma organização. A tabela é `iam_workspace`.
+
+Regras de negócio em [`workspace`](/domains/iam/workspace).
+
+**Prefixo do id:** `wks`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `workspace_id` | `text` | não | Id prefixado `wks_…`, gerado no insert. |
+| `organization_id` | `text` → `iam_organization` | não | Organização dona. |
+| `name` | `text` | não | Nome do local. |
+| `slug` | `text` | não | Nome curto, único na organização. |
+| `is_default` | `boolean` | não | O local que nasce com a organização. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `deleted_at` | `timestamptz` | sim | Nulo: ativa. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+| `deleted_by` | `text` | sim | Quem removeu. |
+
+**Únicos:** `(organization_id, slug)` · `(organization_id) where is_default`.
+
+## Relacionamentos
+
+- `iam_organization` — dona do local.
+
+## Enums
+
+Nenhum.
+
+## Exemplo
+
+```json
+{
+  "workspace_id": "wks_00UTbSSHa02u9JdR1lZSjsKO",
+  "organization_id": "org_00UTbS6uO030GzsnP45TGzmy",
+  "name": "Estúdio Aurora",
+  "slug": "default",
+  "is_default": true,
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "deleted_at": null,
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "deleted_by": null
+}
+```

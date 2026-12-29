@@ -1,0 +1,293 @@
+{/* turystack:file-if company */}
+---
+title: Organization
+description: Cria, edita, suspende e exclui.
+---
+
+Uma `organization` é quem usa o produto, com a sua equipe e os seus dados.
+
+Dono: `iam_organization`.
+
+Modelagem: [`organization`](/data-modelling/iam/organization).
+{/* turystack:if sign_up_form */}
+
+Nasce no [cadastro](/domains/iam/sign-up) ou no `console`, criada por quem vai ser o dono.
+{/* turystack:end */}
+{/* turystack:if open_sign_up && !sign_up_form */}
+
+Nasce na primeira [entrada](/domains/iam/sign-in) ou no `console`, criada por quem vai ser o dono.
+{/* turystack:end */}
+{/* turystack:if company_invite_only */}
+
+Nasce no `backoffice`, que convida o primeiro dono dela.
+{/* turystack:end */}
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> active: criar
+  active --> suspended: suspender
+  suspended --> active: reativar
+  active --> excluida: excluir
+  excluida --> [*]`} />
+
+Transição fora do diagrama é ilegal.
+
+`excluida` não é um `status`: a linha ganha `deleted_at`.
+
+## Ações por audience
+
+| Ação | `console` | `backoffice` |
+|---|---|---|
+| Listar · ver | As próprias | Todas |
+{/* turystack:if open_sign_up */}
+| Criar | Sim | — |
+{/* turystack:else */}
+| Criar | — | Sim |
+{/* turystack:end */}
+| Editar | Sim | — |
+| Excluir | Sim | — |
+| Suspender | — | Sim |
+| Reativar | — | Sim |
+{/* turystack:if company_invite_only */}
+| Convidar outro primeiro dono | — | Sim |
+{/* turystack:end */}
+{/* turystack:if open_sign_up */}
+
+```json filename="Exemplo · POST /api/v1/console/organizations"
+{
+  "name": "Estúdio Aurora"
+}
+```
+{/* turystack:else */}
+
+```json filename="Exemplo · PATCH /api/v1/console/organizations/org_00UTbS6uO030GzsnP45TGzmy"
+{
+  "name": "Estúdio Aurora"
+}
+```
+{/* turystack:end */}
+
+## Ações
+
+### Criar
+{/* turystack:if open_sign_up */}
+
+Quem cria vira dono, com o papel `owner`.
+{/* turystack:else */}
+
+O `backoffice` cria a organização e convida o primeiro dono na mesma transação (`IAM-16`).
+{/* turystack:end */}
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+{/* turystack:if company_invite_only && invite_email || company_invite_only && invite_whatsapp */}
+| Provider | Envia o convite do primeiro dono. |
+{/* turystack:else */}
+| Provider | Nenhum. |
+{/* turystack:end */}
+{/* turystack:if open_sign_up */}
+| Evento | `iam.organization_created` |
+{/* turystack:else */}
+| Evento | `iam.organization_created` e `iam.invitation_created` |
+{/* turystack:end */}
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `organization_created`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Editar
+{/* turystack:if workspaces */}
+
+Muda o nome, o `slug` e se ela tem um local só ou vários.
+{/* turystack:else */}
+
+Muda o nome e o `slug`.
+{/* turystack:end */}
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.organization_updated` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `organization_updated` com o antes e o depois. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Suspender
+
+O `backoffice` fecha a organização para toda a equipe dela, inclusive nas sessões abertas (`IAM-28`).
+
+**Impacto**
+
+| Alcança | Como |
+|---|---|
+| `membership` | os membros perdem o acesso enquanto ela estiver suspensa |
+
+Reversível: sim.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| Já está suspensa | `iam.organization_already_suspended` |
+| É a organização da plataforma | `iam.platform_always_active` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+{/* turystack:if notice_email */}
+| Provider | E-mail: avisa quem pode editar a organização. |
+{/* turystack:else */}
+| Provider | Nenhum. |
+{/* turystack:end */}
+| Evento | `iam.organization_suspended` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `organization_suspended`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Reativar
+
+O acesso volta como era, para os mesmos membros.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| Não está suspensa | `iam.organization_not_suspended` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.organization_reinstated` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `organization_reinstated`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Excluir
+
+O `console` exclui a organização em que a sessão age (`IAM-30`).
+
+**Impacto**
+
+| Alcança | Como |
+|---|---|
+| `membership` | os vínculos da equipe são removidos |
+{/* turystack:if workspaces */}
+| `workspace` | os locais são excluídos |
+{/* turystack:end */}
+| `invitation` | os convites pendentes são revogados |
+
+Reversível: não.
+
+Aviso: `iam.leaves_current_organization`, porque a sessão sai dela.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.organization_deleted`, e um por registro que sai junto |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `organization_deleted`, e uma linha por registro que sai junto. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-16` | A organização nunca nasce sozinha: o dono, ou o convite dele, nasce na mesma transação. |
+| `IAM-27` | O `slug` é único, inclusive entre as excluídas. |
+| `IAM-28` | Uma organização suspensa não deixa ninguém da equipe dela agir. |
+| `IAM-30` | Excluir a organização remove os vínculos e revoga os convites dela, sem volta. |
+
+<details>
+<summary>Detalhes</summary>
+
+- O `slug` nasce do nome, sem acentos; se já existe, ganha um número no fim.
+- Depois de excluir, a sessão passa à organização mais antiga da pessoa, ou a nenhuma.
+- A organização da plataforma é criada pelo seed e nunca é suspensa.
+
+</details>
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| A organização não existe ou não é da pessoa | `iam.organization_not_found` |
+| O `slug` já é de outra | `iam.slug_taken` |
+| Suspender uma já suspensa | `iam.organization_already_suspended` |
+| Suspender a da plataforma | `iam.platform_always_active` |
+| Reativar uma que não está suspensa | `iam.organization_not_suspended` |
+{/* turystack:if workspaces */}
+| Passar a um local só com mais de um local aberto | `iam.single_workspace_organization` |
+{/* turystack:end */}
+{/* turystack:if company_invite_only */}
+| Convidar o primeiro dono de quem já tem membro ativo | `iam.organization_has_owner` |
+{/* turystack:end */}
+
+## Critérios de aceite
+
+- `IAM-AC-9` — dada uma organização suspensa, quando o `backoffice` a suspende, então `iam.organization_already_suspended`.
+- `IAM-AC-10` — dado um `slug` em uso, quando outra organização o escolhe, então `iam.slug_taken`.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.organization_created` | Foi criada. |
+| `iam.organization_updated` | Mudou o nome ou outro dado. |
+| `iam.organization_suspended` | Foi suspensa. |
+| `iam.organization_reinstated` | Foi reativada. |
+| `iam.organization_deleted` | Foi excluída. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

@@ -1,0 +1,116 @@
+---
+title: Decisões
+description: O que custa caro desfazer.
+---
+
+{/* turystack:unfilled */}
+
+Entra aqui só o que é difícil de reverter, surpreende sem o contexto e teve alternativa real.
+
+O número nunca muda nem é reaproveitado.
+
+## D-1 — Login só no `apps/auth`, com OAuth PKCE
+
+Toda audience entra pelo `apps/auth`, que devolve o token por OAuth com PKCE.
+
+Nenhum outro app recebe credencial: um login em cada um repetiria a segurança e as regras de sessão.
+
+**Status:** proposta.
+
+**Alternativas:** sessão por cookie em cada app — descartada por repetir a autenticação em cada um.
+{/* turystack:if redis */}
+
+## D-2 — Redis para as chaves de idempotência
+
+Uma criação repetida com a mesma chave responde o primeiro resultado, e essas chaves ficam no Redis.
+
+O custo é um servidor a mais em cada stage.
+
+**Status:** aceita.
+
+**Alternativas:** uma tabela do DynamoDB, sem servidor para manter.
+
+**Infraestrutura:** Redis
+{/* turystack:end */}
+{/* turystack:if whatsapp */}
+
+{/* turystack:if redis && phone_proof */}
+## D-3 — WhatsApp para confirmar o celular
+{/* turystack:end */}
+{/* turystack:if !redis && phone_proof */}
+## D-2 — WhatsApp para confirmar o celular
+{/* turystack:end */}
+{/* turystack:if redis && !phone_proof */}
+## D-3 — WhatsApp para os avisos
+{/* turystack:end */}
+{/* turystack:if !redis && !phone_proof */}
+## D-2 — WhatsApp para os avisos
+{/* turystack:end */}
+
+{/* turystack:if phone_proof */}
+O código que confirma um celular chega pelo WhatsApp, pela API da Meta.
+{/* turystack:else */}
+Quem cadastrou um celular recebe os avisos pelo WhatsApp, pela API da Meta.
+{/* turystack:end */}
+
+O custo é por mensagem, e o modelo da mensagem precisa ser aprovado pela Meta.
+
+**Status:** aceita.
+
+**Alternativas:** SMS — descartado por custar mais e ser mais fácil de interceptar.
+
+**Infraestrutura:** WhatsApp
+{/* turystack:end */}
+{/* turystack:if content_translation */}
+
+{/* turystack:if redis && whatsapp */}
+## D-4 — IA para traduzir o que as pessoas escrevem
+{/* turystack:end */}
+{/* turystack:if redis && !whatsapp || !redis && whatsapp */}
+## D-3 — IA para traduzir o que as pessoas escrevem
+{/* turystack:end */}
+{/* turystack:if !redis && !whatsapp */}
+## D-2 — IA para traduzir o que as pessoas escrevem
+{/* turystack:end */}
+
+Um texto escrito em um idioma é traduzido para os outros por uma IA, e até lá aparece como foi escrito.
+
+O custo é por texto escrito ou alterado.
+
+**Status:** aceita.
+
+**Alternativas:** a própria pessoa escrever em cada idioma — descartada por pedir o mesmo texto várias vezes.
+
+**Infraestrutura:** AI translation
+{/* turystack:end */}
+{/* turystack:if notice_realtime */}
+
+{/* turystack:if redis && whatsapp && content_translation */}
+## D-5 — Tempo real pelo AWS AppSync Events
+{/* turystack:end */}
+{/* turystack:if redis && whatsapp && !content_translation || redis && !whatsapp && content_translation || !redis && whatsapp && content_translation */}
+## D-4 — Tempo real pelo AWS AppSync Events
+{/* turystack:end */}
+{/* turystack:if redis && !whatsapp && !content_translation || !redis && whatsapp && !content_translation || !redis && !whatsapp && content_translation */}
+## D-3 — Tempo real pelo AWS AppSync Events
+{/* turystack:end */}
+{/* turystack:if !redis && !whatsapp && !content_translation */}
+## D-2 — Tempo real pelo AWS AppSync Events
+{/* turystack:end */}
+
+O servidor publica cada aviso na hora pelo AppSync Events da AWS, para um app ouvir.
+
+Cada pessoa ouve só o próprio canal, com a mesma credencial de acesso da API.
+{/* turystack:if notice_in_app */}
+
+A tela web não abre conexão: relê os avisos a cada 30 segundos.
+{/* turystack:end */}
+
+O custo é por uso, sem mensalidade.
+
+**Status:** aceita.
+
+**Alternativas:** um servidor de WebSocket próprio — descartado por ser mais um serviço para manter.
+
+**Infraestrutura:** Realtime
+{/* turystack:end */}

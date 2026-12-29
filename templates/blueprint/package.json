@@ -1,0 +1,50 @@
+{
+	"name": "__SCOPE__/blueprint",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"build": "next build && pnpm run search:index",
+		"search:index": "tsx scripts/search-index.ts",
+		"start": "next start",
+		"typecheck": "tsc --noEmit",
+		"check": "biome check",
+		"format": "biome check --write",
+		"docs:sync": "node scripts/docs-sync.ts",
+		"docs:new-domain": "node scripts/new.ts domain",
+		"docs:check-unfilled": "node scripts/check-unfilled.ts",
+		"docs:new-entity": "node scripts/new.ts entity",
+		"docs:new-flow": "node scripts/new.ts flow",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"__SCOPE__/brand": "workspace:*",
+		"__SCOPE__/theme": "workspace:*",
+		"@fontsource-variable/geist": "^5.3.0",
+		"@scalar/api-reference-react": "^0.9.83",
+		"jose": "^6.2.13",
+		"lucide-react": "^1.61.0",
+		"mermaid": "^12.2.0",
+		"next": "^16.4.3",
+		"next-themes": "^0.4.6",
+		"nextra": "^4.6.1",
+		"nextra-theme-docs": "^4.6.1",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.5.4",
+		"@turystack/frontend-config": "^1.7.0",
+		"@types/mdx": "^2.0.14",
+		"@types/node": "^24.0.0",
+		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
+		"pagefind": "^1.5.2",
+		"tsx": "^4.0.0",
+		"typescript": "6.0.3",
+		"vitest": "4.1.12"
+	}
+}

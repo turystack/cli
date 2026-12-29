@@ -1,0 +1,47 @@
+---
+title: Role permission
+description: Uma linha por permissão dada.
+---
+
+Uma linha dá uma permissão a um papel. A tabela é `iam_role_permission`.
+
+Regras de negócio em [`role`](/domains/iam/role).
+
+**Prefixo do id:** `rlp`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `role_permission_id` | `text` | não | Id prefixado `rlp_…`, gerado no insert. |
+| `role_id` | `text` → `iam_role` | não | O papel. |
+| `permission_id` | `text` → `iam_permission` | não | A permissão que ele dá. |
+| `created_at` | `timestamptz` | não | Inserção. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `created_by` | `text` | sim | Quem criou. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+
+**Únicos:** `(role_id, permission_id)`.
+
+## Relacionamentos
+
+- `iam_role` — o papel; excluída a linha dele, as permissões saem junto.
+- `iam_permission` — a permissão do catálogo.
+
+## Enums
+
+Nenhum.
+
+## Exemplo
+
+```json
+{
+  "role_permission_id": "rlp_00UTbRpV102uJq7cNw3XkZtB",
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm",
+  "permission_id": "prm_00UTbRf9702sxuabjI9LW0v2",
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "created_by": "usr_00UTbTGAj02vptbQdLyYx7M8",
+  "updated_by": "usr_00UTbTGAj02vptbQdLyYx7M8"
+}
+```

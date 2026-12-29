@@ -1,0 +1,37 @@
+---
+title: Overview
+description: O que providers externos enviam.
+---
+
+{/* turystack:unfilled */}
+
+Um webhook é um evento de fora. A rota só confere e grava: o efeito vem depois, num worker.
+
+A assinatura e os eventos usados de cada provider ficam na página dele.
+
+## Recebimento
+
+<Mermaid chart={`flowchart LR
+  P[Provider] --> R[Rota do webhook]
+  R --> S{Assinatura válida?}
+  S -->|Não| X[401, nada gravado]
+  S -->|Sim| I{Já recebido?}
+  I -->|Sim| D[200, sem efeito]
+  I -->|Não| G[Grava e pede o processamento]
+  G --> Q[Fila]
+  Q --> W[Worker aplica o efeito]
+  W -->|Falhou| Q`} />
+
+## Regras
+
+| Regra | Comportamento |
+|---|---|
+| Assinatura | Inválida responde `401` e não grava nada. |
+| Idempotência | Pelo par provider + id do evento no provider. |
+| Falha | O evento volta para a fila. |
+
+## Providers
+
+| Domain | Provider | Eventos usados |
+|---|---|---|
+| Nenhum ainda. | — | — |

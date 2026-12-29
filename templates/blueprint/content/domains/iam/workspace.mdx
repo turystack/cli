@@ -1,0 +1,158 @@
+{/* turystack:file-if workspaces */}
+---
+title: Workspace
+description: Os locais de uma organização.
+---
+
+Um `workspace` é um local da organização. Todo local tem os próprios membros e convites.
+
+Dono: `iam_workspace`.
+
+Modelagem: [`workspace`](/data-modelling/iam/workspace).
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> aberto: criar
+  aberto --> excluido: excluir
+  excluido --> [*]`} />
+
+Transição fora do diagrama é ilegal.
+
+Não há coluna de estado: o local excluído tem `deleted_at`.
+
+## Ações por audience
+
+| Ação | `console` | `backoffice` |
+|---|---|---|
+| Listar · ver | Sim | — |
+| Criar | Sim | — |
+| Editar | Sim | — |
+| Excluir | Sim | — |
+
+```json filename="Exemplo · POST /api/v1/console/workspaces"
+{
+  "name": "Unidade Centro"
+}
+```
+
+## Ações
+
+### Criar
+
+Abre outro local. Só vale para a organização que aceita vários (`IAM-32`).
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.workspace_created` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `workspace_created`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Editar
+
+Muda o nome do local.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.workspace_updated` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `workspace_updated` com o antes e o depois. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Excluir
+
+Remove o local, os vínculos e os convites dele.
+
+**Impacto**
+
+| Alcança | Como |
+|---|---|
+| `membership` | os vínculos só com este local são removidos |
+| `invitation` | os convites pendentes para ele são revogados |
+
+Reversível: não.
+
+Aviso: `iam.leaves_current_workspace`, quando a sessão age nele.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| É o local padrão | `iam.default_workspace` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.workspace_deleted`, e um por registro que sai junto |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `workspace_deleted`, e uma linha por registro que sai junto. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-31` | Toda organização nasce com um local padrão, que nunca é excluído. |
+| `IAM-32` | Só uma organização com `workspace_mode` `multi` abre outros locais. |
+| `IAM-42` | A sessão que age num local excluído deixa de ter local. |
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| O local não existe ou é de outra organização | `iam.workspace_not_found` |
+| A organização só aceita um local | `iam.single_workspace_organization` |
+| Já existe um local com esse nome curto | `iam.workspace_already_exists` |
+| Excluir o local padrão | `iam.default_workspace` |
+
+## Critérios de aceite
+
+- `IAM-AC-11` — dado o local padrão, quando alguém o exclui, então `iam.default_workspace`.
+- `IAM-AC-12` — dada uma organização de um local só, quando alguém cria outro, então `iam.single_workspace_organization`.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.workspace_created` | Foi criado, inclusive o padrão. |
+| `iam.workspace_updated` | Mudou o nome. |
+| `iam.workspace_deleted` | Foi excluído. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

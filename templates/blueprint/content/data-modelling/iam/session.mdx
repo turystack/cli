@@ -1,0 +1,151 @@
+---
+title: Session
+description: Uma linha por entrada.
+---
+
+Uma linha é uma entrada de uma pessoa num app. A tabela é `iam_session`.
+
+Regras de negócio em [`session`](/domains/iam/session).
+
+**Prefixo do id:** `ses`.
+
+## Colunas
+
+| Coluna | Tipo | Nulo | Para que serve |
+|---|---|---|---|
+| `session_id` | `text` | não | Id prefixado `ses_…`, gerado no insert. |
+| `user_id` | `text` → `iam_user` | não | Quem entrou. |
+{/* turystack:if company */}
+| `organization_id` | `text` → `iam_organization` | sim | Organização em que a sessão age. Nulo: nenhuma. |
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+| `workspace_id` | `text` → `iam_workspace` | sim | Local em que age. Nulo: a organização inteira. |
+{/* turystack:end */}
+| `client` | `text` | não | App em que a pessoa entrou. Ver Enums. |
+| `method` | `text` | não | Como ela provou quem é. Ver Enums. |
+| `refresh_token_hash` | `text` | não | Hash do token de renovação que vale agora. |
+| `previous_refresh_token_hash` | `text` | sim | Hash do token trocado; reconhece o reuso. |
+| `user_agent` | `text` | sim | O que o navegador ou o app informou. |
+| `device` | `text` | sim | Navegador e sistema, em texto curto. |
+| `ip_address` | `text` | sim | Endereço de onde entrou. |
+| `location` | `text` | sim | Lugar aproximado. Nulo: desconhecido. |
+| `revoke_reason` | `text` | sim | Por que foi encerrada. Ver Enums. |
+| `status` | `text` | não | Ver Enums. |
+| `expires_at` | `timestamptz` | não | Até quando pode ser renovada; anda a cada renovação. |
+| `last_used_at` | `timestamptz` | não | Última renovação. |
+| `revoked_at` | `timestamptz` | sim | Nulo salvo se encerrada. |
+| `created_at` | `timestamptz` | não | A entrada. |
+| `updated_at` | `timestamptz` | não | Última escrita. |
+| `updated_by` | `text` | sim | Quem fez a última escrita. |
+
+**Únicos:** `(refresh_token_hash)` · `(previous_refresh_token_hash)`, quando preenchido.
+
+**Índices:** `(user_id, last_used_at desc) where status = 'active'` · `(user_id, device)`.
+
+## Checks
+
+- `revoked_at` e `revoke_reason` são preenchidos juntos.
+- `status` é `revoked` se, e só se, há `revoked_at`.
+{/* turystack:if workspaces */}
+- `workspace_id` só existe com `organization_id`.
+{/* turystack:end */}
+
+## Relacionamentos
+
+- `iam_user` — quem entrou.
+{/* turystack:if company */}
+- `iam_organization` — opcional; onde a sessão age.
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+- `iam_workspace` — opcional; o local em que a sessão age.
+{/* turystack:end */}
+
+## Enums
+
+### `client`
+
+| Valor | Quando |
+|---|---|
+{/* turystack:if company */}
+| `console` | O app da organização. |
+{/* turystack:else */}
+| `customer` | O app do cliente. |
+{/* turystack:end */}
+| `backoffice` | O app da equipe da plataforma. |
+
+### `method`
+
+| Valor | Quando |
+|---|---|
+{/* turystack:if sign_in_password */}
+| `password` | Senha, no cadastro ou na entrada. |
+{/* turystack:end */}
+{/* turystack:if sign_in_social */}
+| `social` | Conta de um provedor. |
+{/* turystack:end */}
+{/* turystack:if account_code */}
+| `code` | Código enviado ao contato. |
+{/* turystack:end */}
+
+### `status`
+
+| Valor | Quando |
+|---|---|
+| `active` | Aberta. Vale enquanto `expires_at` não passa. |
+| `revoked` | Encerrada; `revoked_at` e `revoke_reason` preenchidos. |
+| `expired` | Reservado: a leitura decide o vencimento por `expires_at`. |
+
+### `revoke_reason`
+
+| Valor | Quando |
+|---|---|
+| `account_deleted` | A conta foi excluída. |
+| `sign_out` | A pessoa saiu. |
+| `signed_out_elsewhere` | Foi encerrada de outra sessão ou por quem administra. |
+{/* turystack:if sign_in_password */}
+| `password_changed` | A senha mudou. |
+{/* turystack:end */}
+| `refresh_reuse` | Um token já trocado foi apresentado de novo. |
+
+## Exemplo
+
+```json
+{
+  "session_id": "ses_00UTbTz3Q02vbMIZo4Vbukdc",
+  "user_id": "usr_00UTbTGAj02vptbQdLyYx7M8",
+{/* turystack:if company */}
+  "organization_id": "org_00UTbS6uO030GzsnP45TGzmy",
+{/* turystack:end */}
+{/* turystack:if workspaces */}
+  "workspace_id": null,
+{/* turystack:end */}
+{/* turystack:if company */}
+  "client": "console",
+{/* turystack:else */}
+  "client": "customer",
+{/* turystack:end */}
+{/* turystack:if sign_in_password */}
+  "method": "password",
+{/* turystack:end */}
+{/* turystack:if sign_in_code && !sign_in_password */}
+  "method": "code",
+{/* turystack:end */}
+{/* turystack:if !sign_in_code && !sign_in_password */}
+  "method": "social",
+{/* turystack:end */}
+  "refresh_token_hash": "9f2c4e1a7b3d5f6081a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708",
+  "previous_refresh_token_hash": null,
+  "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+  "device": "Chrome · macOS",
+  "ip_address": "203.0.113.7",
+  "location": null,
+  "revoke_reason": null,
+  "status": "active",
+  "expires_at": "2026-11-08T14:20:02.000Z",
+  "last_used_at": "2026-11-01T14:20:02.000Z",
+  "revoked_at": null,
+  "created_at": "2026-11-01T14:20:02.000Z",
+  "updated_at": "2026-11-01T14:20:02.000Z",
+  "updated_by": null
+}
+```

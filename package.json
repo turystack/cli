@@ -1,0 +1,74 @@
+{
+  "license": "MIT",
+  "name": "@turystack/cli",
+  "description": "Scaffold Turystack applications from the command line.",
+  "private": false,
+  "version": "10.3.0",
+  "type": "module",
+  "packageManager": "pnpm@10.12.3",
+  "bin": {
+    "turystack": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "biome.scaffold.json",
+    "biome.web-scaffold.json",
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/turystack/cli.git"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "biome check ./src",
+    "check:fix": "biome check --write ./src",
+    "dev": "node --experimental-strip-types src/index.ts",
+    "format": "biome format --write ./src",
+    "lint": "biome lint ./src",
+    "prebuild": "node --eval \"require('node:fs').rmSync('dist', { force: true, recursive: true })\"",
+    "prepack": "pnpm build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@turystack/backend-config": "^1.8.1",
+    "@turystack/nestjs-config": "^1.3.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  },
+  "dependencies": {
+    "@biomejs/biome": "2.5.4",
+    "@clack/prompts": "1.7.0",
+    "@turystack/architecture-pattern": "^2.3.0",
+    "@turystack/backend-pattern": "^2.9.0",
+    "@turystack/frontend-pattern": "^1.5.0",
+    "@turystack/frontend-primitives-pattern": "^1.4.1",
+    "@turystack/harness": "^1.4.0",
+    "@turystack/modeling-pattern": "^1.1.0",
+    "@turystack/proof-mode": "^1.2.1",
+    "@turystack/code-review": "^1.0.1",
+    "@turystack/product-discovery": "^1.0.1",
+    "@turystack/ux-pattern": "^1.0.2",
+    "@turystack/blueprint": "^1.0.1"
+  },
+  "turystack": {
+    "catalog": {
+      "level": "always",
+      "area": "Project, deploy and quality",
+      "purpose": "Creates the project and adds its parts",
+      "useWhen": "Starting a project, or adding an app, a domain, a search index, DynamoDB or Redis",
+      "instead": "Creating the folders by hand",
+      "requires": "Node 24, pnpm and Docker"
+    }
+  }
+}

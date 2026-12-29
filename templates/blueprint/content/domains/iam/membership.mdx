@@ -1,0 +1,145 @@
+{/* turystack:file-if company */}
+---
+title: Membership
+description: Os membros e seus papéis.
+---
+
+Uma `membership` é o vínculo de uma pessoa com uma organização: diz onde ela atua e com qual `role`.
+
+Dono: `iam_membership`.
+
+Modelagem: [`membership`](/data-modelling/iam/membership).
+{/* turystack:if workspaces */}
+
+Um vínculo sem local vale na organização inteira; com local, só nele.
+{/* turystack:end */}
+
+## Ciclo de vida
+
+<Mermaid chart={`stateDiagram-v2
+  [*] --> active: criar a organização ou aceitar o convite
+  active --> removida: remover
+  removida --> [*]`} />
+
+Transição fora do diagrama é ilegal.
+
+Não há estado de removida: a linha ganha `deleted_at`. Uma nova entrada cria outra linha.
+
+## Ações por audience
+
+| Ação | `console` | `backoffice` |
+|---|---|---|
+| Listar · ver membros | Da organização da sessão | Da equipe da plataforma |
+| Mudar o papel | Sim | Sim |
+| Remover | Sim | Sim |
+| Listar os membros de um cliente | — | Sim |
+
+```json filename="Exemplo · POST /api/v1/console/members/mbr_00UTbSdqC02wF1qAH06PRpRo:change-role"
+{
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm"
+}
+```
+
+## Ações
+
+### Mudar o papel
+
+Troca o que a pessoa pode fazer. Vale já na próxima chamada dela.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| O papel da pessoa pode mais do que quem age | `iam.role_above_yours` |
+| É o último dono da organização | `iam.last_owner` |
+| É o último operador da plataforma | `iam.last_operator` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.membership_role_changed` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `member_role_changed` com o antes e o depois. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Remover
+
+Tira a pessoa da equipe e encerra as sessões dela ali. A conta continua.
+
+**Impacto**
+
+| Alcança | Como |
+|---|---|
+| `session` | as sessões nesta organização são encerradas |
+
+Reversível: sim.
+
+Aviso: `iam.removes_yourself`, quando a pessoa remove a si mesma.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| O papel da pessoa pode mais do que quem age | `iam.role_above_yours` |
+| É o último dono da organização | `iam.last_owner` |
+| É o último operador da plataforma | `iam.last_operator` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.membership_deleted` e `iam.session_revoked` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `member_removed`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-33` | Uma pessoa tem um vínculo por escopo; quem saiu pode voltar. |
+| `IAM-34` | Uma organização nunca fica sem dono, nem a plataforma sem operador. |
+| `IAM-35` | Ninguém dá, muda ou tira um papel que pode mais do que o próprio. |
+
+Quem foi removido volta por um novo [convite](/domains/iam/invitation).
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| O membro não existe ou é de outra organização | `iam.membership_not_found` |
+| O papel da pessoa pode mais do que quem age | `iam.role_above_yours` |
+| É o último dono da organização | `iam.last_owner` |
+| É o último operador da plataforma | `iam.last_operator` |
+| O papel novo não existe | `iam.role_unavailable` |
+| O papel novo é de outro escopo | `iam.out_of_scope` |
+
+## Critérios de aceite
+
+- `IAM-AC-13` — dado o último dono, quando alguém o remove, então `iam.last_owner`.
+- `IAM-AC-14` — dado o último operador, quando alguém o remove, então `iam.last_operator`.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.membership_created` | A pessoa entrou na organização. |
+| `iam.membership_role_changed` | O papel mudou. |
+| `iam.membership_deleted` | A pessoa saiu. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.

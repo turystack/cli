@@ -1,0 +1,232 @@
+---
+title: Role
+description: Papéis e as permissões que dão.
+---
+
+Um `role` é um conjunto de permissões com nome. É ele que diz o que cada pessoa pode fazer.
+
+Dono: `iam_role`.
+
+Modelagem: [`role`](/data-modelling/iam/role). As permissões estão em [`permission`](/data-modelling/iam/permission).
+
+`role` não tem estado: existe ou foi excluído.
+
+## Permissões
+
+A chave de uma permissão é `<audience>:<recurso>.<ação>`, como `backoffice:role.create`.
+
+O catálogo nasce no código e o seed o grava. Ninguém cria uma permissão pelo produto.
+
+## Papéis do produto
+
+| Papel | O que pode |
+|---|---|
+{/* turystack:if company */}
+| `owner` | Tudo no `console`. |
+| `admin` | Tudo no `console`, menos editar e excluir a organização. |
+{/* turystack:end */}
+{/* turystack:if company && audit */}
+| `member` | Lê a organização, menos o histórico, e cuida da própria conta. |
+{/* turystack:end */}
+{/* turystack:if company && !audit */}
+| `member` | Lê a organização e cuida da própria conta. |
+{/* turystack:end */}
+{/* turystack:if !company */}
+| `customer` | Tudo no app do cliente. |
+{/* turystack:end */}
+| `operator` | Tudo no `backoffice`. |
+{/* turystack:if company */}
+
+## Ações por audience
+
+| Ação | `console` | `backoffice` |
+|---|---|---|
+| Listar · ver papéis e permissões | Sim | Sim |
+| Criar | Da própria organização | Da plataforma e dos clientes |
+| Editar | Da própria organização | Todos, menos os do produto |
+| Excluir | Da própria organização | Todos, menos os do produto |
+{/* turystack:else */}
+
+## Ações por audience
+
+| Ação | `customer` | `backoffice` |
+|---|---|---|
+| Listar · ver papéis e permissões | — | Sim |
+| Criar | — | Sim |
+| Editar | — | Sim |
+| Excluir | — | Sim |
+{/* turystack:end */}
+{/* turystack:if !content_inputs */}
+{/* turystack:if company */}
+
+```json filename="Exemplo · POST /api/v1/console/roles"
+{
+  "name": "Atendimento",
+  "description": "Atende quem escreve para a equipe.",
+  "permissions": [
+    "console:member.read"
+  ]
+}
+```
+{/* turystack:else */}
+
+```json filename="Exemplo · POST /api/v1/backoffice/roles"
+{
+  "name": "Atendimento",
+  "description": "Atende quem escreve para a equipe.",
+  "permissions": [
+    "backoffice:user.read"
+  ]
+}
+```
+{/* turystack:end */}
+{/* turystack:end */}
+{/* turystack:if content_inputs */}
+
+Quem cria escreve o nome e a descrição em cada idioma do conteúdo.
+
+```json filename="Exemplo · papel na lista"
+{
+  "role_id": "rol_00UTbRnXx02ycDK28bqmNXUm",
+  "key": "atendimento",
+  "name": "Atendimento"
+}
+```
+{/* turystack:end */}
+{/* turystack:if content_translation */}
+
+O nome e a descrição são traduzidos para os idiomas do conteúdo depois de gravados.
+{/* turystack:end */}
+
+## Ações
+
+### Criar
+
+A `key` nasce do nome e não muda depois.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+Só a permissão bloqueia.
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.role_created` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `role_created`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Editar
+
+Muda o nome, a descrição e as permissões. Vale já para quem tem o papel.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| É um papel do produto | `iam.role_not_editable` |
+| O papel pode mais do que quem edita | `iam.role_above_yours` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.role_updated` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `role_updated` com o antes e o depois. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+### Excluir
+
+Só sai o papel que ninguém tem.
+
+**Impacto**
+
+Não alcança nada além do próprio registro.
+
+**Quando é bloqueada**
+
+| Condição | Error code |
+|---|---|
+| É um papel do produto | `iam.role_not_editable` |
+| O papel pode mais do que quem exclui | `iam.role_above_yours` |
+| Alguém tem o papel, ou um convite pendente o oferece | `iam.role_in_use` |
+
+**Efeitos**
+
+| Efeito | Como |
+|---|---|
+| Provider | Nenhum. |
+| Evento | `iam.role_deleted` |
+{/* turystack:if audit */}
+| Consumidores | O histórico (Audit). |
+| Auditoria | Sim: grava `role_deleted`. |
+{/* turystack:else */}
+| Consumidores | Nenhum. |
+| Auditoria | Não: o projeto não guarda histórico. |
+{/* turystack:end */}
+
+## Regras
+
+| Id | Regra |
+|---|---|
+| `IAM-36` | Os papéis do produto são iguais para todos e ninguém os muda. |
+| `IAM-37` | Um papel em uso não é excluído. |
+{/* turystack:if company */}
+| `IAM-38` | Todo papel dá acesso à própria conta: perfil, sessões e lista de organizações. |
+{/* turystack:else */}
+| `IAM-38` | Todo papel dá acesso à própria conta: perfil e sessões. |
+{/* turystack:end */}
+{/* turystack:if company */}
+
+O `backoffice` cuida dos papéis dos clientes sem ter as permissões deles; a regra `IAM-35` não vale nesse caso.
+{/* turystack:end */}
+
+## Validações
+
+| Condição | Error code |
+|---|---|
+| Já existe um papel com esse nome | `iam.role_already_exists` |
+| Dar uma permissão que não existe ou não vale nesse papel | `iam.permission_not_grantable` |
+{/* turystack:if company */}
+| Dar uma permissão do `backoffice` a um papel de cliente | `iam.backoffice_role_outside_platform` |
+| Criar um papel com a organização errada para o tipo | `iam.role_organization_required` |
+{/* turystack:end */}
+| O papel pode mais do que quem age | `iam.role_above_yours` |
+| O papel é do produto | `iam.role_not_editable` |
+| O papel está em uso | `iam.role_in_use` |
+| O papel não existe | `iam.role_unavailable` |
+
+## Critérios de aceite
+
+- `IAM-AC-15` — dado um papel em uso, quando alguém o exclui, então `iam.role_in_use`.
+- `IAM-AC-16` — dado um papel do produto, quando alguém o edita, então `iam.role_not_editable`.
+
+## Eventos
+
+| Evento | Quando |
+|---|---|
+| `iam.role_created` | O papel foi criado. |
+| `iam.role_updated` | O papel mudou. |
+| `iam.role_deleted` | O papel foi excluído. |
+
+O payload de cada um está em [Events](/events), no grupo do IAM.
