@@ -77,14 +77,19 @@ function syncDynamodbTables(environment: Environment): void {
 
 // turystack:end
 /**
- * The seed, as it is run: from the repository root, with the e2e environment.
+ * The seed from its source, since the suite runs with the packages built and
+ * this app not: from the repository root, with the e2e environment.
  * The seed boots the app, which reads DATABASE_URL from the environment
  * before the .env file — so it seeds the e2e database.
  */
 export function seedInvocation(environment: Environment) {
   return {
     args: [
-      'database:seed',
+      '--filter',
+      './apps/api',
+      'exec',
+      'tsx',
+      'src/database/seed.ts',
     ],
     command: 'pnpm',
     environment,

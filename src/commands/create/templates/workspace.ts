@@ -9,7 +9,7 @@ import {
   titleCase,
   workspaceScope,
 } from '../../../workspace/names.js'
-import { REQUIRED_NODE_MAJOR } from '../../../workspace/node.js'
+import { PNPM_VERSION, REQUIRED_NODE_MAJOR } from '../../../workspace/node.js'
 import { devUrl } from '../../../workspace/portless.js'
 import {
   localRedisUrl,
@@ -521,6 +521,12 @@ ${[
 `,
     'package.json': renderManifest({
       devDependencies: sortedRecord(context.devDependencies),
+      devEngines: {
+        packageManager: {
+          name: 'pnpm',
+          version: PNPM_VERSION,
+        },
+      },
       engines: {
         // portless, which every app's dev script runs through, needs Node 24.
         node: `>=${REQUIRED_NODE_MAJOR}`,
@@ -731,6 +737,19 @@ the very commit each workflow names. \`pnpm pipeline:check\` fails when an app t
 has no entry there. Every \`turystack-infra\` command that acts on a stage
 takes \`--stage\`, one of those; there is no default.
 
+### The day the AWS account is opened
+
+A new account may not do everything yet, and AWS takes from hours to days to
+free it: CloudFront, e-mail to any address, how many Lambdas run at once. Ask
+before anything else, with an administrator's credentials:
+
+\`\`\`bash
+pnpm exec turystack-infra account
+\`\`\`
+
+It says what is blocked, what is limited and where to ask AWS for it, and
+creates nothing. \`bootstrap\` prints the same list.
+
 ## Notices on Discord
 
 Each channel has a webhook, kept as a secret of the GitHub repository. One
@@ -897,24 +916,11 @@ for one file, one size and one person; the profile then takes its key
 them). On this machine the bucket is Floci's: \`pnpm docker:up\` creates it,
 opens the photos' folder to be read and lets the sites post to it.
 
-On a stage, \`@turystack/infra\` does not create this bucket yet. Until it
-does, an administrator makes it once per stage, before the first
-\`pnpm infra:up\`, which stops while either key below is missing:
-
-1. A private S3 bucket, encrypted, with every public access blocked, named
-   \`<stage>-${context.project}-storage\`: the API's role reaches no bucket of another
-   prefix.
-2. A CloudFront distribution over it, with an origin access control, and a
-   bucket policy that lets it read only \`users/*/user-avatar/*\` — the rest
-   of the bucket is private, the uploads not saved yet included.
-3. CORS on the bucket: \`POST\` from the origin of each site of the stage. A new
-   site adds its own.
-4. A lifecycle rule that expires \`temp/\` after one day: an upload nobody
-   saved.
-5. In SSM, \`/<stage>/${context.project}/BUCKET_NAME\` is the bucket's name and
-   \`/<stage>/${context.project}/CDN_BASE_URL\` the distribution's address, with
-   \`https://\` and no slash at the end. Photos are kept by their full address:
-   changing it later is a migration of \`iam_user.avatar_url\`.
+On a stage, \`storage()\` in \`infra/infra.ts\` creates the bucket, private and
+encrypted, with the uploads nobody saved expiring in a day, lets each site of
+the stage post to it and serves only the public files. It writes
+\`BUCKET_NAME\` and \`CDN_BASE_URL\` itself. Photos are kept by their full
+address: moving it later is a migration of \`iam_user.avatar_url\`.
 
 A photo replaced or removed is deleted from the bucket; the photo of an
 account that was deleted stays, as the rest of its data does.

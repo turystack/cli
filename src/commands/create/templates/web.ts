@@ -324,7 +324,7 @@ ${indent(outcomes, 12)}
         </QueryClientProvider>`
   const body = isAuth
     ? inner
-    : `      <AuthProvider client="${context.audience}" pending={<Loader />}>
+    : `      <AuthProvider client="${context.audience}">
 ${inner}
       </AuthProvider>`
   return `import { QueryClientProvider } from '@tanstack/react-query'
@@ -337,7 +337,7 @@ import {
   useDataOutcomeConfig,
 } from '@turystack/react-i18n'
 import { createQueryClient, useContentLocaleRefresh } from '@turystack/react-query-sdk/runtime'
-import { ${isAuth ? '' : 'Loader, '}TuryProvider } from '@turystack/react-ui'
+import { TuryProvider } from '@turystack/react-ui'
 import { useMemo } from 'react'
 import { useLocale } from 'use-intl'
 

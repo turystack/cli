@@ -8,6 +8,13 @@ import process from 'node:process'
  */
 export const REQUIRED_NODE_MAJOR = 24
 
+/**
+ * The pnpm of a new repository, exact and the same in its `package.json`, its
+ * image and its workflows: with a major, a run takes the version published a
+ * minute before it.
+ */
+export const PNPM_VERSION = '10.34.10'
+
 /** The commands that write a repository, and so the ones held to its Node. */
 const WRITING_COMMANDS = new Set([
   'add',

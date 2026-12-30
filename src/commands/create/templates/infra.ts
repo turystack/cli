@@ -33,9 +33,6 @@ export function infraSecrets(
 
   return [
     'ACCESS_SECRET',
-    // The bucket of the people's photos, which no piece of the library creates yet.
-    'BUCKET_NAME',
-    'CDN_BASE_URL',
     ...(sender === 'smtp'
       ? [
           'EMAIL_FROM',
@@ -87,6 +84,8 @@ export function generateInfraFiles(context: {
   migrate: string
   project: string
   region: string
+  /** The root's script, run in the API's image. */
+  seed: string
   signIn: string
   sites: string[]
   /** The stages answered; `prd` is always among them. */
@@ -135,10 +134,12 @@ export function generateInfraFiles(context: {
     : ''
   const storageGuide = `
  *
- * BUCKET_NAME and CDN_BASE_URL are the bucket the people's photos go to and
- * the address they are read at. This library does not create that bucket yet:
- * the root README, "Photos and other files", says how to make it, once per
- * stage and before the first \`up\`.`
+ * \`storage()\` is the stage's private bucket of the files people send, and
+ * the address the public ones are read at: it writes BUCKET_NAME and
+ * CDN_BASE_URL (the root README, "Photos and other files").
+ *
+ * \`seed\` writes what the product itself needs — roles, permissions — in
+ * every deploy, between the migration and the API: it must bear running again.`
   const translationProvider = translationProviderOf(context.features)
   const translationGuide = translationProvider
     ? `
@@ -215,6 +216,7 @@ ${social.map((provider) => ` * - ${provider.environment.join(', ')}`).join('\n')
   }
   service,
   site,
+  storage,
   workers,
 } from '@turystack/infra'
 
@@ -228,7 +230,9 @@ ${social.map((provider) => ` * - ${provider.environment.join(', ')}`).join('\n')
  * \`repository: '<owner>/<name>'\` (the GitHub repository whose workflows may
 ${domainGuide}
  * \`pnpm exec turystack-infra bootstrap\` once with an administrator's
- * credentials, and put every secret below in each stage's SSM. The
+ * credentials — \`pnpm exec turystack-infra account\` first, on the day the
+ * account is opened: AWS takes days to free what a new one may not do — and
+ * put every secret below in each stage's SSM. The
  * blueprint's Amplify apps are created by that bootstrap: first install the
  * Amplify GitHub App on the repository's GitHub account and put a GitHub
  * token in /${context.project}/AMPLIFY_GITHUB_ACCESS_TOKEN — once; delete it
@@ -258,6 +262,7 @@ export default defineInfra({
     runtime: '${serverless ? 'serverless' : 'host'}',`
         : ''
     }
+    seed: '${context.seed}',
   }),
   blueprint: amplify({
     app: '${context.blueprint}',
@@ -331,6 +336,7 @@ ${INFRA_SITES_MARKER}
   stages: [
 ${context.stages.map((stage) => `    '${stage}',`).join('\n')}
   ],
+  storage: storage(),
   workers: workers({
     app: '${context.workers}',
   }),

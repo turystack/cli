@@ -382,9 +382,7 @@ function appRoute(source: string, scope: string): string {
   return replaceTexts(source, [
     [
       "import { AppLayout } from '@/layouts/app-layout/app-layout'\n",
-      `import { Loader } from '@turystack/react-ui'
-
-import { SessionBoundary } from '${scope}/oauth-clients/react'
+      `import { SessionBoundary } from '${scope}/oauth-clients/react'
 
 import { UserProfileProvider } from '@/features/account/components/user-profile-provider/user-profile-provider'
 import { AppLayout } from '@/layouts/app-layout/app-layout'
@@ -398,7 +396,7 @@ import { AppLayout } from '@/layouts/app-layout/app-layout'
       <Outlet />
     </AppLayout>
 `,
-      `    <SessionBoundary pending={<Loader />}>
+      `    <SessionBoundary>
       <UserProfileProvider>
         <AppLayout
           onNavigate={navigate}

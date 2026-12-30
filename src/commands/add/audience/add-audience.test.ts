@@ -184,6 +184,7 @@ async function workspace(main = MAIN): Promise<string> {
         migrate: 'pnpm -w run database:migrate',
         project: 'acme',
         region: 'us-east-1',
+        seed: 'pnpm -w run database:seed',
         signIn: 'auth',
         sites: [],
         stages: [
@@ -1003,7 +1004,7 @@ describe('a public app', () => {
 
     expect(layout).toMatch(/<OpenAuthProvider\s+client="shop"/u)
     expect(layout).not.toMatch(/\bAuthProvider\b|UserProfileProvider/u)
-    expect(tree).toContain('<SessionBoundary pending={<Loader />}>')
+    expect(tree).toContain('<SessionBoundary>')
     expect(tree).toContain('<UserProfileProvider>')
     expect(await read('apps/shop/src/routes/_open/index.tsx')).toContain(
       "createFileRoute('/_open/')",

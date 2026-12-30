@@ -508,6 +508,9 @@ import { SocialAuthModule } from '@turystack/nestjs-social-auth'
 import { SessionLedger } from '@/oauth/session-ledger.js'
 import { SessionSignOut } from '@/oauth/session-sign-out.js'
 
+// A sign-in left open in a tab still completes hours later.
+const SIGN_IN_TIME_TO_LIVE_SECONDS = 12 * 60 * 60
+
 @Global()
 @Module({
   exports: [
@@ -536,6 +539,7 @@ ${
       // \`/authorize\` on one API task and \`/token\` on another read the
       // same transaction and code.
       store: PostgresqlOAuthCodeStore,
+      transactionTimeToLiveSeconds: SIGN_IN_TIME_TO_LIVE_SECONDS,
     })),
 // turystack:if sign_in_social
     // One whose id is unset refuses each credential with
@@ -1646,7 +1650,8 @@ export function generateApiFiles(context: ApiTemplateContext): GeneratedFiles {
         build: 'tsc -b tsconfig.build.json && tsc-alias -p tsconfig.build.json',
         check: 'biome check .',
         'check:fix': 'biome check --write .',
-        'database:seed': 'tsx src/database/seed.ts',
+        // The build's: the image a release runs it from holds no `src`.
+        'database:seed': 'node dist/database/seed.js',
         // The mock, under this app's portless name: \`pnpm design\` runs it in
         // place of \`dev\`, so a frontend changes no variable between the two.
         design: `${dependenciesBuild(scope, context.name)} && ${PORTLESS_DEV} --script design:app`,

@@ -18,6 +18,10 @@ export default withNextra({
   // Desligado para sempre: o badge do Next fica por cima do iframe do Design
   // e do conteúdo; o blueprint não é o app que se depura aqui.
   devIndicators: false,
+  experimental: {
+    // Os mapas do servidor passam do que a Amplify aceita: só no dev.
+    turbopackSourceMaps: process.env.NODE_ENV !== 'production',
+  },
   // `.board` mora fora do blueprint: sem isto o build publicado não leva as
   // capturas nem os relatórios que a rota lê.
   outputFileTracingIncludes: {

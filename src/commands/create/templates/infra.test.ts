@@ -42,6 +42,7 @@ function files(
     migrate: 'pnpm -w run database:migrate',
     project: 'acme',
     region: 'us-east-1',
+    seed: 'pnpm -w run database:seed',
     signIn: 'auth',
     sites: [
       'console',
@@ -85,14 +86,15 @@ describe('generateInfraFiles', () => {
       /^import \{\n {2}amplify,\n {2}defineInfra,[\s\S]*\} from '@turystack\/infra'\n/,
     )
     expect(source).toContain(
-      "  api: service({\n    app: 'api',\n    migrate: {\n      dynamodb: {\n        command: 'pnpm -w run database:migrate:dynamodb',\n        tables: [\n          'idempotent-requests',\n        ],\n      },\n      postgres: 'pnpm -w run database:migrate:postgres',\n    },\n  }),",
+      "  api: service({\n    app: 'api',\n    migrate: {\n      dynamodb: {\n        command: 'pnpm -w run database:migrate:dynamodb',\n        tables: [\n          'idempotent-requests',\n        ],\n      },\n      postgres: 'pnpm -w run database:migrate:postgres',\n    },\n    seed: 'pnpm -w run database:seed',\n  }),",
     )
     expect(source).toContain(
       "    auth: site({\n      app: 'auth',\n      signIn: true,\n    }),\n    console: site({\n      app: 'console',\n    }),\n    backoffice: site({\n      app: 'backoffice',\n    }),\n    // turystack:infra-sites",
     )
     expect(source).toContain(
-      "  secrets: [\n    'ACCESS_SECRET',\n    'BUCKET_NAME',\n    'CDN_BASE_URL',\n    'TEST_API_KEY',\n    'TEST_EMAIL_DOMAIN',\n  ],",
+      "  secrets: [\n    'ACCESS_SECRET',\n    'TEST_API_KEY',\n    'TEST_EMAIL_DOMAIN',\n  ],",
     )
+    expect(source).toContain('  storage: storage(),\n')
     expect(source).toContain("  project: 'acme',")
     expect(source).not.toMatch(/^ {2}repository:/m)
     expect(source.split(INFRA_SITES_MARKER)).toHaveLength(2)
@@ -203,7 +205,7 @@ describe('generateInfraFiles', () => {
         })['infra.ts'] ?? ''
 
       expect(source).toContain(
-        "  secrets: [\n    'ACCESS_SECRET',\n    'BUCKET_NAME',\n    'CDN_BASE_URL',\n    'EMAIL_FROM',\n    'SMTP_URL',\n    'TEST_API_KEY',\n    'TEST_EMAIL_DOMAIN',\n  ],",
+        "  secrets: [\n    'ACCESS_SECRET',\n    'EMAIL_FROM',\n    'SMTP_URL',\n    'TEST_API_KEY',\n    'TEST_EMAIL_DOMAIN',\n  ],",
       )
       expect(source).not.toMatch(/^ {2}email[:,]/mu)
       expect(source).not.toContain('SES')

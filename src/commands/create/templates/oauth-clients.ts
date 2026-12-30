@@ -940,17 +940,17 @@ function mount() {
   current = undefined
 
   return render(
-    <AuthProvider client="${client.name}" pending="signing in">
+    <AuthProvider client="${client.name}">
       <Probe />
     </AuthProvider>,
   )
 }
 
 describe('AuthProvider', () => {
-  it('sends a load with no session to sign-in, showing only what is pending', async () => {
+  it('sends a load with no session to sign-in, showing nothing meanwhile', async () => {
     mount()
 
-    expect(screen.getByText('signing in')).toBeDefined()
+    expect(screen.queryByText('signed in')).toBeNull()
     await waitFor(() => {
       expect(beginSignIn).toHaveBeenCalledWith('${client.name}')
     })
@@ -964,7 +964,7 @@ describe('AuthProvider', () => {
 
     mount()
 
-    expect(screen.getByText('signing in')).toBeDefined()
+    expect(screen.queryByText('signed in')).toBeNull()
     await waitFor(() => {
       expect(beginSignIn).toHaveBeenCalledWith('${client.name}', {
         loginHint: 'invitation:a-token',
@@ -1016,7 +1016,7 @@ describe('AuthProvider', () => {
     await waitFor(() => {
       expect(beginSignIn).toHaveBeenCalledWith('${client.name}')
     })
-    expect(screen.getByText('signing in')).toBeDefined()
+    expect(screen.queryByText('signed in')).toBeNull()
   })
 
   it('renews a session about to end, and keeps the renewed one', async () => {
@@ -1096,7 +1096,7 @@ describe('AuthProvider', () => {
     mount()
     act(() => current?.expire())
 
-    expect(screen.getByText('signing in')).toBeDefined()
+    expect(screen.queryByText('signed in')).toBeNull()
     expect(readSession()).toBeNull()
     await waitFor(() => {
       expect(beginSignIn).toHaveBeenCalledWith('${client.name}')
@@ -1496,11 +1496,9 @@ import { endSession } from '@/react/session/session-control.js'
 export function AuthProvider({
   children,
   client,
-  pending = null,
 }: {
   children: ReactNode
   client: ClientId
-  pending?: ReactNode
 }) {
   const phase = useSessionPhase(client)
   const signedOut = phase.kind === 'signed-out'
@@ -1515,7 +1513,7 @@ export function AuthProvider({
   ])
 
   if (phase.kind !== 'ready') {
-    return pending
+    return null
   }
 
   return (
@@ -1759,7 +1757,7 @@ export function useSessionPhase(client: ClientId): SessionPhase {
     'src/react/session-ended/session-ended.ts': SESSION_ENDED,
     'src/react/session/auth.client.constants.ts': `/**
  * The budget of one request: an authorization server that never answers
- * fails the sign-in instead of holding the page on \`pending\`.
+ * fails the sign-in instead of holding the page blank.
  */
 export const TIMEOUT_MILLISECONDS = 10_000
 `,

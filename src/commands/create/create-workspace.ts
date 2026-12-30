@@ -715,6 +715,7 @@ export async function runCreateWorkspace(
         migrate: 'pnpm -w run database:migrate',
         project: name,
         region: view.get('region'),
+        seed: 'pnpm -w run database:seed',
         signIn: AUTH_APP_NAME,
         sites: productApps.map((app) => app.name),
         stages: view.get('stages'),

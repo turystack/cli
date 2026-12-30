@@ -73,6 +73,7 @@ const INFRA =
     migrate: 'pnpm database:migrate',
     project: 'acme',
     region: 'us-east-1',
+    seed: 'pnpm -w run database:seed',
     signIn: 'auth',
     sites: [
       'console',

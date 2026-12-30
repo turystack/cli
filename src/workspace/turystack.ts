@@ -29,7 +29,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/config': {
     directory: 'config',
-    version: '1.2.1',
+    version: '1.3.0',
   },
   '@turystack/entity': {
     directory: 'entity',
@@ -53,7 +53,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/infra': {
     directory: 'infra',
-    version: '2.0.1',
+    version: '2.9.0',
   },
   '@turystack/native-i18n': {
     directory: 'native-i18n',
@@ -94,7 +94,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/nestjs-events': {
     directory: 'nestjs-events',
-    version: '3.2.2',
+    version: '3.2.3',
   },
   '@turystack/nestjs-http': {
     directory: 'nestjs-http',
@@ -163,15 +163,15 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/openapi-sdk': {
     directory: 'openapi-sdk',
-    version: '1.0.3',
+    version: '1.1.0',
   },
   '@turystack/pipeline': {
     directory: 'pipeline',
-    version: '2.0.1',
+    version: '2.5.0',
   },
   '@turystack/proof-mode-gates': {
     directory: 'proof-mode-gates',
-    version: '3.7.2',
+    version: '3.9.0',
   },
   '@turystack/query-dsl': {
     directory: 'query-dsl',
@@ -187,7 +187,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/react-icons': {
     directory: 'react-icons',
-    version: '1.3.1',
+    version: '1.4.0',
   },
   '@turystack/react-query-sdk': {
     directory: 'react-query-sdk',
@@ -199,7 +199,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/react-ui': {
     directory: 'react-ui',
-    version: '1.1.0',
+    version: '1.3.0',
   },
   '@turystack/saga': {
     directory: 'saga',

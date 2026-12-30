@@ -859,7 +859,11 @@ describe('the e2e database', () => {
       ...seed.args,
     ]).toEqual([
       'pnpm',
-      'database:seed',
+      '--filter',
+      './apps/api',
+      'exec',
+      'tsx',
+      'src/database/seed.ts',
     ])
     expect(seed.environment.DATABASE_URL).toBe(E2E)
     expect(seed.environment.E2E_DATABASE_URL).toBe(E2E)
@@ -1021,7 +1025,7 @@ describe('the IAM model in the API', () => {
       ),
     ).toEqual([])
     expect(app['package.json']).toContain(
-      '"database:seed": "tsx src/database/seed.ts"',
+      '"database:seed": "node dist/database/seed.js"',
     )
     expect(app['package.json']).toContain('tsx src/contract/openapi.ts')
     expect(app['package.json']).toContain(

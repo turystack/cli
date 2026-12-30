@@ -1,5 +1,5 @@
 import type { GeneratedFiles } from '../../../workspace/fs.js'
-import { REQUIRED_NODE_MAJOR } from '../../../workspace/node.js'
+import { PNPM_VERSION, REQUIRED_NODE_MAJOR } from '../../../workspace/node.js'
 import type { Features } from '../questions/features.js'
 import { FLOCI_IMAGE } from './local-aws.js'
 
@@ -144,7 +144,7 @@ ${PIPELINE_DOMAINS_MARKER}
 ${context.packages.map((entry) => packageEntry(entry.name, entry.unitTests)).join('\n')}
 ${PIPELINE_PACKAGES_MARKER}
   ],
-  pnpm: '10',
+  pnpm: '${PNPM_VERSION}',
   project: '${context.project}',
   services: {
     floci: '${SERVICES.floci}',

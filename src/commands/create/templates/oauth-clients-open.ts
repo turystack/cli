@@ -128,17 +128,15 @@ import { beginSignIn } from '@/react/session/auth.client.js'
 /**
  * The authentication of a public application: it wraps the whole tree and
  * holds nothing back from a person signed out. Only coming back from the
- * sign-in, or going to it for a step a link asked for, shows \`pending\`. The
+ * sign-in, or going to it for a step a link asked for, shows nothing yet. The
  * pages that need a person sit inside \`SessionBoundary\`.
  */
 export function OpenAuthProvider({
   children,
   client,
-  pending = null,
 }: {
   children: ReactNode
   client: ClientId
-  pending?: ReactNode
 }) {
   const phase = useSessionPhase(client)
   const signIn = useCallback(() => {
@@ -148,7 +146,7 @@ export function OpenAuthProvider({
   ])
 
   if (phase.kind === 'callback' || phase.kind === 'signing-in') {
-    return pending
+    return null
   }
 
   return (
@@ -198,7 +196,7 @@ function mount() {
     search: window.location.search,
   })
   render(
-    <OpenAuthProvider client="${client}" pending="waiting">
+    <OpenAuthProvider client="${client}">
       <Probe />
     </OpenAuthProvider>,
   )
@@ -253,7 +251,7 @@ describe('OpenAuthProvider', () => {
     window.history.replaceState(null, '', '/?login_hint=invitation%3Aa-token')
     mount()
 
-    expect(screen.getByText('waiting')).toBeDefined()
+    expect(screen.queryByText('the open page')).toBeNull()
     expect(screen.queryByText('the open page')).toBeNull()
   })
 })
@@ -274,10 +272,8 @@ import { endSession } from '@/react/session/session-control.js'
  */
 export function SessionBoundary({
   children,
-  pending = null,
 }: {
   children: ReactNode
-  pending?: ReactNode
 }) {
   const { session, signIn } = useOpenSession()
   const signedOut = session === null
@@ -292,7 +288,7 @@ export function SessionBoundary({
   ])
 
   if (session === null) {
-    return pending
+    return null
   }
 
   return (
@@ -336,7 +332,7 @@ function mount(session: Session | null) {
         signIn,
       }}
     >
-      <SessionBoundary pending="waiting">
+      <SessionBoundary>
         <Page />
       </SessionBoundary>
     </OpenSessionContext>,
@@ -350,7 +346,7 @@ describe('SessionBoundary', () => {
     const signIn = mount(null)
 
     expect(signIn).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('waiting')).toBeDefined()
+    expect(screen.queryByText(/signed in until/u)).toBeNull()
   })
 
   it('gives the page the session of who is signed in', () => {

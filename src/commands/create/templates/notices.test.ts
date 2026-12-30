@@ -149,6 +149,7 @@ function projectOf(features: Features): GeneratedFiles {
       migrate: 'pnpm -w run database:migrate',
       project: 'acme',
       region: 'us-east-1',
+      seed: 'pnpm -w run database:seed',
       signIn: 'auth',
       sites,
       stages: [
