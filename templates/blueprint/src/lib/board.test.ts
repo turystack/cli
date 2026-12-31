@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { lastUpdate, readBoard, summarize, taskViews } from './board'
-import { matches } from './board-task'
+import { matches, partsOf, type Subtask } from './board-task'
 
 const TASK = {
   cases: [
@@ -198,6 +198,34 @@ describe('readBoard', () => {
     ],
     [
       {
+        subtasks: [
+          {
+            part: 'backend',
+            places: 'apps/console',
+            status: 'open',
+          },
+        ],
+      },
+      'backend: places is a list of folders',
+    ],
+    [
+      {
+        subtasks: [
+          {
+            id: 'T-2.1',
+            part: 'backend',
+            status: 'open',
+          },
+          {
+            part: 'backend',
+            status: 'open',
+          },
+        ],
+      },
+      'backend appears more than once and needs an id in each',
+    ],
+    [
+      {
         mode: 'alone',
       },
       'mode is together',
@@ -261,9 +289,11 @@ describe('as partes de uma entrega', () => {
     })
     const [task] = taskViews(readBoard(directory))
     return Object.fromEntries(
-      (task?.parts ?? []).map(({ part, waitsFor }) => [
-        part,
-        waitsFor,
+      (task?.parts ?? []).map(({ id, part, waitsFor }) => [
+        id ?? part,
+        waitsFor?.map((wait) =>
+          typeof wait === 'string' ? wait : (wait.id ?? wait.part),
+        ),
       ]),
     )
   }
@@ -274,16 +304,16 @@ describe('as partes de uma entrega', () => {
     expect(taskViews(readBoard(directory))[0]?.parts).toEqual([])
   })
 
-  it('cada parte diz o número, quem responde e o que espera', () => {
+  it('cada parte diz quem responde e o que espera', () => {
     write('T-2.json', DELIVERY)
     const [task] = taskViews(readBoard(directory))
 
-    expect(task?.parts.map(({ lead, number }) => `${number} ${lead}`)).toEqual([
-      '1 Framer',
-      '2 Finisher',
-      '3 Framer',
-      '4 Finisher',
-      '5 Commissioner',
+    expect(task?.parts.map(({ lead }) => lead)).toEqual([
+      'Framer',
+      'Finisher',
+      'Framer',
+      'Finisher',
+      'Commissioner',
     ])
     expect(waitsOf({})).toEqual({
       backend: [
@@ -332,6 +362,93 @@ describe('as partes de uma entrega', () => {
     ).toEqual({
       backend: [],
     })
+  })
+
+  it('vários pedaços da mesma parte aparecem com id, título e lugar, e a prova espera todos', () => {
+    const fields = {
+      approvedBy: 'Ana Exemplo',
+      mode: 'talk',
+      subtasks: [
+        {
+          part: 'contract',
+          status: 'done',
+        },
+        {
+          part: 'backend',
+          places: [
+            'domains/sales',
+          ],
+          status: 'doing',
+          title: 'Cancelar um pedido',
+        },
+        {
+          part: 'backend',
+          places: [
+            'apps/workers',
+          ],
+          status: 'open',
+          title: 'Avisar quem comprou',
+        },
+        {
+          part: 'e2e',
+          status: 'open',
+        },
+      ].map((subtask, index) => ({
+        ...subtask,
+        id: `T-2.${index + 1}`,
+      })),
+    }
+
+    expect(waitsOf(fields)).toEqual({
+      'T-2.1': undefined,
+      'T-2.2': undefined,
+      'T-2.3': [],
+      'T-2.4': [
+        'T-2.2',
+        'T-2.3',
+      ],
+    })
+    expect(taskViews(readBoard(directory))[0]?.parts[1]).toMatchObject({
+      id: 'T-2.2',
+      places: [
+        'domains/sales',
+      ],
+      status: 'doing',
+      title: 'Cancelar um pedido',
+    })
+  })
+
+  it('o relatório de um pedaço entre vários tem o número dele; o único, o nome da parte', () => {
+    const subtasks: Subtask[] = [
+      {
+        id: 'T-2.1',
+        part: 'contract',
+        status: 'done',
+      },
+      {
+        id: 'T-2.2',
+        part: 'backend',
+        status: 'done',
+      },
+      {
+        id: 'T-2.3',
+        part: 'backend',
+        status: 'done',
+      },
+    ]
+    write('T-2.json', {
+      ...TASK,
+      subtasks,
+    })
+    const [task] = readBoard(directory).tasks
+
+    expect(
+      task && partsOf(task, (file) => file).map(({ reportHref }) => reportHref),
+    ).toEqual([
+      'reports/T-2/contract.json',
+      'reports/T-2/2.json',
+      'reports/T-2/3.json',
+    ])
   })
 
   it('uma task parada não diz o que as partes esperam', () => {

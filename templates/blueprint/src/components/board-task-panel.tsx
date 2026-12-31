@@ -18,7 +18,7 @@ import {
   formatDate,
   type Mode,
   type Part,
-  partNumber,
+  type PartName,
   type RuleLink,
   type Size,
   type Status,
@@ -72,9 +72,15 @@ const SIZE_LABEL: Record<Size, string> = {
 const PART_LABEL: Record<Part, string> = {
   backend: 'Backend',
   contract: 'Contract',
-  e2e: 'Screen E2E',
+  e2e: 'E2E and proofs',
   frontend: 'Frontend',
   'frontend-draft': 'Frontend without contract',
+}
+
+/** `T-48.2 Cancel an order`; sem id nem título, o nome da parte. */
+function partLabel({ id, part, title }: PartName): string {
+  const name = title ?? PART_LABEL[part]
+  return id ? `${id} ${name}` : name
 }
 
 function waitLabel(wait: Wait): string {
@@ -84,7 +90,7 @@ function waitLabel(wait: Wait): string {
   if (wait === 'validation') {
     return 'the check of the screen and the contract'
   }
-  return `${partNumber(wait)} ${PART_LABEL[wait]}`
+  return wait.id ?? partLabel(wait)
 }
 
 export function StatusBadge({ status }: { status: Status }) {
@@ -199,15 +205,13 @@ function Test({ test }: { test: TaskTest }) {
 }
 
 function PartRow({ part }: { part: TaskPart }) {
-  const { doneAt, lead, number, reportHref, startedAt, status, waitsFor } = part
+  const { doneAt, lead, places, reportHref, startedAt, status, waitsFor } = part
   const isDone = status === 'done'
   return (
     <li className="docs-board__test">
       <StatusBadge status={status} />
       <div>
-        <p>
-          {number} {PART_LABEL[part.part]}
-        </p>
+        <p>{partLabel(part)}</p>
         <div className="docs-board__test-meta">
           <span>{lead}</span>
           {status === 'doing' ? (
@@ -228,6 +232,9 @@ function PartRow({ part }: { part: TaskPart }) {
             <span className="docs-board__missing">Missing report</span>
           ) : null}
         </div>
+        {places ? (
+          <code className="docs-board__test-file">{places.join(', ')}</code>
+        ) : null}
       </div>
     </li>
   )
@@ -495,7 +502,7 @@ export function BoardTaskPanel({
             <ol className="docs-board__tests">
               {task.parts.map((part) => (
                 <PartRow
-                  key={part.part}
+                  key={part.id ?? part.part}
                   part={part}
                 />
               ))}

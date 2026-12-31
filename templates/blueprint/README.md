@@ -92,7 +92,8 @@ motivo, e as outras tasks seguem.
 Os filtros (dono, tipo, domain, milestone, busca) e a task aberta (`?task=T-n`) ficam no
 endereço. O painel mostra objetivo, testes, evidência, aprovações, regras,
 dependências e histórico. Numa entrega, mostra também o modo e as partes na
-ordem: quem responde, a situação, o que cada uma espera e o relatório dela.
+ordem — o contrato, os pedaços e a prova: o id, o título, quem responde, a
+situação, o que cada uma espera, as pastas dela e o relatório.
 
 ## Brand
 

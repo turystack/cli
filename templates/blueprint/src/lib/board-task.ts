@@ -157,11 +157,17 @@ export type HistoryEntry = {
   status?: string
 }
 
+/** `id`, `title` e `places` faltam quando a parte tem um item só. */
 export type Subtask = {
   doneAt?: string
+  /** `T-48.2`: a task e o lugar na lista. */
+  id?: string
   part: Part
+  /** As pastas que só este pedaço escreve enquanto outros andam. */
+  places?: string[]
   startedAt?: string
   status: PartStatus
+  title?: string
 }
 
 export type Delivery = {
@@ -193,7 +199,7 @@ export type Task = {
   owner: string
   size?: Size
   status: Status
-  /** As partes de uma entrega; uma mudança pequena não tem nenhuma. */
+  /** O contrato, os pedaços e a prova; uma mudança pequena não tem nenhum. */
   subtasks?: Subtask[]
   supersededBy?: string | null
   title: string
@@ -273,9 +279,33 @@ function partProblem(value: unknown): string | undefined {
   if (!isEntry(value) || !isOneOf(PARTS, value.part)) {
     return `subtasks: part is ${PARTS.join(', ')}`
   }
-  return isOneOf(PART_STATUSES, value.status)
+  const name = isText(value.id) ? value.id : value.part
+  if (!isOneOf(PART_STATUSES, value.status)) {
+    return `${name}: status is ${PART_STATUSES.join(', ')}`
+  }
+  for (const field of [
+    'id',
+    'title',
+  ]) {
+    if (value[field] !== undefined && !isText(value[field])) {
+      return `${name}: ${field} is a text`
+    }
+  }
+  return value.places === undefined || isTextList(value.places)
     ? undefined
-    : `${value.part}: status is ${PART_STATUSES.join(', ')}`
+    : `${name}: places is a list of folders`
+}
+
+/** Dois itens da mesma parte só se distinguem pelo id. */
+function repeatedPartProblem(subtasks: unknown[]): string | undefined {
+  const entries = subtasks.filter(isEntry)
+  const unnamed = entries.find(
+    ({ id, part }) =>
+      !isText(id) && entries.filter((entry) => entry.part === part).length > 1,
+  )
+  return unnamed
+    ? `subtasks: ${unnamed.part} appears more than once and needs an id in each`
+    : undefined
 }
 
 /** O que está errado no arquivo de uma task; vazio quando ele segue o contrato. */
@@ -353,7 +383,12 @@ export function taskProblems(value: unknown, id: string): string[] {
     ...(Array.isArray(value.evidence)
       ? value.evidence.map((entry) => evidenceProblem(entry, id))
       : []),
-    ...(Array.isArray(value.subtasks) ? value.subtasks.map(partProblem) : []),
+    ...(Array.isArray(value.subtasks)
+      ? [
+          ...value.subtasks.map(partProblem),
+          repeatedPartProblem(value.subtasks),
+        ]
+      : []),
   ].filter((problem) => problem !== undefined)
 
   return [
@@ -413,24 +448,17 @@ export type TaskReport = {
   href?: string
 }
 
-export type Wait = Part | 'approval' | 'validation'
+/** O que identifica um item na tela: o id e o título, quando ele tem. */
+export type PartName = Pick<Subtask, 'id' | 'part' | 'title'>
 
-export type TaskPart = {
-  doneAt?: string
+export type Wait = PartName | 'approval' | 'validation'
+
+export type TaskPart = Subtask & {
   lead: string
-  /** O número pelo qual a pessoa conhece a parte, o mesmo do terminal. */
-  number: number
-  part: Part
   /** Falta quando o arquivo não está no disco. */
   reportHref?: string
-  startedAt?: string
-  status: PartStatus
   /** Vazio quando já pode começar; falta quando a parte não está para começar. */
   waitsFor?: Wait[]
-}
-
-export function partNumber(part: Part): number {
-  return PARTS.indexOf(part) + 1
 }
 
 function waitsOf(
@@ -456,11 +484,17 @@ function waitsOf(
   if (!isMoving || status !== 'open') {
     return undefined
   }
-  const parts = PART_RULES[part].after.filter((before) =>
-    subtasks.some(
-      (subtask) => subtask.part === before && subtask.status !== 'done',
-    ),
-  )
+  const parts = subtasks
+    .filter(
+      (before) =>
+        PART_RULES[part].after.includes(before.part) &&
+        before.status !== 'done',
+    )
+    .map(({ id, part: name, title }) => ({
+      id,
+      part: name,
+      title,
+    }))
   const inConversation = mode === 'together' && IN_CONVERSATION.includes(part)
   if (parts.length > 0 || inConversation) {
     return parts
@@ -484,15 +518,24 @@ function waitsOf(
   ]
 }
 
+/** `backend`, ou `2` (de `T-48.2`) quando a parte tem vários itens. */
+function reportName(subtasks: Subtask[], { id, part }: Subtask): string {
+  const isOnly =
+    subtasks.filter((subtask) => subtask.part === part).length === 1
+  return isOnly ? part : (id?.split('.').at(-1) ?? part)
+}
+
 export function partsOf(
   task: Task,
   hrefOf: (file: string) => string | undefined,
 ): TaskPart[] {
-  return (task.subtasks ?? []).map((subtask) => ({
+  const subtasks = task.subtasks ?? []
+  return subtasks.map((subtask) => ({
     ...subtask,
     lead: PART_RULES[subtask.part].lead,
-    number: partNumber(subtask.part),
-    reportHref: hrefOf(`reports/${task.id}/${subtask.part}.json`),
+    reportHref: hrefOf(
+      `reports/${task.id}/${reportName(subtasks, subtask)}.json`,
+    ),
     waitsFor: waitsOf(task, subtask),
   }))
 }
