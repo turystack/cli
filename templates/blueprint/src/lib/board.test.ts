@@ -460,7 +460,10 @@ describe('as partes de uma entrega', () => {
   })
 
   it('o relatório que não está no disco fica sem link', () => {
-    write('T-2.json', DELIVERY)
+    write('T-9999.json', {
+      ...DELIVERY,
+      id: 'T-9999',
+    })
 
     expect(
       taskViews(readBoard(directory))[0]?.parts[0]?.reportHref,

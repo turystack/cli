@@ -83,6 +83,13 @@ function partLabel({ id, part, title }: PartName): string {
   return id ? `${id} ${name}` : name
 }
 
+/** Até três, pelo id; mais que isso, só quantos. */
+function waitsText(waits: Wait[]): string {
+  return waits.length > 3
+    ? `${waits.length} parts`
+    : waits.map(waitLabel).join(' and ')
+}
+
 function waitLabel(wait: Wait): string {
   if (wait === 'approval') {
     return 'the approval of the list'
@@ -221,7 +228,7 @@ function PartRow({ part }: { part: TaskPart }) {
           {waitsFor ? (
             <span>
               {waitsFor.length > 0
-                ? `Waits for ${waitsFor.map(waitLabel).join(' and ')}`
+                ? `Waits for ${waitsText(waitsFor)}`
                 : 'Ready to start'}
             </span>
           ) : null}
