@@ -1,5 +1,5 @@
 // turystack:file-if sign_in_password
-import { iamExceptions } from '__SCOPE__/iam'
+import { accessExceptions, iamExceptions } from '__SCOPE__/iam'
 import { z } from 'zod'
 
 import { OtpCodeSchema, PasswordSchema } from '@turystack/fields'
@@ -45,6 +45,7 @@ export const passwordAuthRoutes = [
     description: 'Sets a new password with a reset code and completes the pending authorization.',
     exceptions: [
       iamExceptions.invalidCode,
+      accessExceptions.forbidden,
     ],
     method: 'POST',
     mocks: {

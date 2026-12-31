@@ -78,6 +78,20 @@ describe('useRefusal', () => {
     )
   })
 
+  it('says the account has no access to the app, until the next answer', () => {
+    const { result } = mount()
+
+    act(() =>
+      result.current.fail(apiFailure(403, 'access.forbidden', 'Forbidden')),
+    )
+
+    expect(result.current.message).toBe(messages.iam.signIn.noAccess)
+    expect(result.current.denied).toBe(true)
+
+    act(() => result.current.clear())
+    expect(result.current.denied).toBe(false)
+  })
+
   it('takes the way out back with the next answer', () => {
     const { result } = mount()
 

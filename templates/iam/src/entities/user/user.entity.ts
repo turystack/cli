@@ -22,6 +22,9 @@ import {
 // turystack:end
 } from '@/entities/user/user.constants.js'
 import { userSchema } from '@/entities/user/user.schema.js'
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+import type { SignUpContacts } from '@/entities/user/user.types.js'
+// turystack:end
 // turystack:if sign_in_social
 import type {
   LinkedSocialIdentity,
@@ -299,6 +302,50 @@ export class User extends EntityOf(userSchema) {
     return reported ?? DEFAULT_TIME_ZONE
   }
 
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+  // The one account a sign-up may reuse: a code of this sign-up proved a contact it already held proved, and nothing else typed is somebody else's.
+  static provedBySignUp(
+    holders: readonly User[],
+    typed: SignUpContacts,
+// turystack:if sign_in_password
+    now: Date,
+// turystack:end
+  ): User | undefined {
+    const [holder, somebodyElse] = holders
+
+    if (!holder || somebodyElse) {
+      return undefined
+    }
+
+// turystack:if sign_up_email_code
+    const emailVerified = holder.isEmailVerified()
+    const sameEmail = holder.email === User.normalizeEmail(typed.email)
+    const provedByEmail = emailVerified && sameEmail
+// turystack:end
+// turystack:if sign_up_phone_code
+    const phoneVerified = holder.isPhoneVerified()
+    const provedByPhone = phoneVerified && holder.phone === typed.phone
+// turystack:end
+// turystack:if sign_up_email_code && sign_up_phone_code
+    const proved = provedByEmail || provedByPhone
+// turystack:end
+// turystack:if sign_up_email_code && !sign_up_phone_code
+    const proved = provedByEmail
+// turystack:end
+// turystack:if !sign_up_email_code && sign_up_phone_code
+    const proved = provedByPhone
+// turystack:end
+// turystack:if sign_in_password
+    const locked = holder.isSignInLocked(now)
+
+    return proved && !locked ? holder : undefined
+// turystack:else
+
+    return proved ? holder : undefined
+// turystack:end
+  }
+
+// turystack:end
   static normalizeEmail(email: string): string {
     return email.trim().toLowerCase()
   }

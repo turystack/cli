@@ -173,7 +173,7 @@ describe('switcherGroups and switcherValue', () => {
   })
 
   // turystack:end
-  it('is shown only when there is something to switch to, or no organization at all', () => {
+  it('is shown only when there is something to switch to, or the organization of the session was lost', () => {
     expect(switcherShown(makeProfile(), BOTH.slice(0, 1))).toBe(false)
     expect(switcherShown(makeProfile(), BOTH)).toBe(true)
     // turystack:if workspaces
@@ -186,7 +186,6 @@ describe('switcherGroups and switcherValue', () => {
     }
 
     expect(switcherShown(lost, BOTH.slice(0, 1))).toBe(true)
-    expect(switcherShown(lost, [])).toBe(true)
   })
 
   // turystack:if workspaces
@@ -297,51 +296,6 @@ describe('OrganizationSwitcher', () => {
     })
   })
 
-  // turystack:if !company_invite_only
-  it('offers to found an organization to who has none', async () => {
-    readProfile.mockResolvedValue({
-      ...makeProfile(),
-      organization: null,
-    })
-    mine.mockResolvedValue(pageOf([]))
-
-    renderWithProviders(<OrganizationSwitcher />, {
-      permissions: [
-        ...READ,
-        'console:organization.create',
-      ],
-    })
-
-    await userEvent.setup().click(
-      await screen.findByRole('button', {
-        name: messages.iam.organization.create,
-      }),
-    )
-
-    expect(
-      await screen.findByRole('dialog', {
-        name: messages.iam.organization.newTitle,
-      }),
-    ).toBeDefined()
-  })
-
-  // turystack:else
-  it('says to who has no organization that one is entered by invitation', async () => {
-    readProfile.mockResolvedValue({
-      ...makeProfile(),
-      organization: null,
-    })
-    mine.mockResolvedValue(pageOf([]))
-
-    renderWithProviders(<OrganizationSwitcher />, {
-      permissions: READ,
-    })
-
-    expect(await screen.findByText(copy.byInvitation)).toBeDefined()
-    expect(screen.queryByRole('button')).toBeNull()
-  })
-
-  // turystack:end
   // turystack:if workspaces
   it('moves the session into a workspace, and back to the whole organization', async () => {
     readProfile.mockResolvedValue(multi(VENDAS))

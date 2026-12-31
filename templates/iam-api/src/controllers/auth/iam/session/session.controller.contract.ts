@@ -1,8 +1,10 @@
-import { iamExceptions } from '__SCOPE__/iam'
+import { accessExceptions, iamExceptions } from '__SCOPE__/iam'
 import { z } from 'zod'
 
 // turystack:if sign_in_code || sign_up_phone_code && sign_in_social && open_sign_up
 import { OtpCodeSchema } from '@turystack/fields'
+// turystack:end
+// turystack:if sign_in_password || sign_in_code || sign_in_social
 // turystack:end
 import {
   nextActionResponseSchema,
@@ -128,11 +130,31 @@ export const socialBody = transactionSchema
     }),
 // turystack:end
     provider: userSocialIdentityProviderSchema,
+// turystack:if company && open_sign_up && sign_in_social
+    sign_up: z.boolean().optional().meta({
+      description: 'Founds an organization for an account that has none',
+      example: true,
+    }),
+// turystack:end
 // turystack:if open_sign_up
     time_zone: userTimeZoneSchema.optional().catch(undefined),
 // turystack:end
   })
   .strict()
+
+// turystack:end
+// turystack:if company && open_sign_up && sign_in_social || company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+export const signUpResponse = nextActionResponseSchema.extend({
+  account_existed: z.boolean().meta({
+    description: 'Whether the person already had an account',
+    example: false,
+  }),
+})
+
+export const SIGNED_UP = {
+  ...SIGNED_IN,
+  account_existed: false,
+}
 
 // turystack:end
 export const sessionAuthRoutes = [
@@ -148,6 +170,7 @@ export const sessionAuthRoutes = [
 // turystack:end
     exceptions: [
       iamExceptions.invalidCredentials,
+      accessExceptions.forbidden,
     ],
     method: 'POST',
     mocks: {
@@ -203,6 +226,7 @@ export const sessionAuthRoutes = [
       'Signs in with a one-time code, and completes the pending authorization.',
     exceptions: [
       iamExceptions.invalidCode,
+      accessExceptions.forbidden,
     ],
     method: 'POST',
     mocks: {
@@ -224,6 +248,7 @@ export const sessionAuthRoutes = [
     description:
       "Verifies a provider's ID token and completes the pending authorization.",
     exceptions: [
+      accessExceptions.forbidden,
 // turystack:if open_sign_up
 // turystack:if email_required
       iamExceptions.providerEmailUnverified,
@@ -244,7 +269,11 @@ export const sessionAuthRoutes = [
     ],
     method: 'POST',
     mocks: {
+// turystack:if company && open_sign_up && sign_in_social
+      default: SIGNED_UP,
+// turystack:else
       default: SIGNED_IN,
+// turystack:end
       denied: failure(
         401,
         'social_auth.unauthorized',
@@ -264,7 +293,11 @@ export const sessionAuthRoutes = [
     },
     operationId: 'signInWithProvider',
     path: 'social',
+// turystack:if company && open_sign_up && sign_in_social
+    response: signUpResponse,
+// turystack:else
     response: nextActionResponseSchema,
+// turystack:end
     summary: 'Sign In With Social Provider',
     tag: 'Session',
   }),
@@ -282,4 +315,7 @@ export type SignInBody = z.infer<typeof signInBody>
 // turystack:end
 // turystack:if sign_in_social
 export type SocialBody = z.infer<typeof socialBody>
+// turystack:end
+// turystack:if company && open_sign_up && sign_in_social || company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+export type SignUpResponse = z.infer<typeof signUpResponse>
 // turystack:end

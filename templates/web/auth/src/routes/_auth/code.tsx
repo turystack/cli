@@ -20,10 +20,22 @@ function CodeSignInRoute() {
     })
   }
 
+// turystack:if company && sign_up_form
+  function handleSignUp() {
+    void navigate({
+      search,
+      to: '/sign-up',
+    })
+  }
+
+// turystack:end
   return (
     <UserCodeSignInForm
       clientId={search.client_id}
       onSignedIn={handleSignedIn}
+// turystack:if company && sign_up_form
+      onSignUp={handleSignUp}
+// turystack:end
       onUsePassword={handleUsePassword}
       transactionId={search.transaction_id}
     />

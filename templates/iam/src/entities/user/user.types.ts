@@ -8,12 +8,24 @@ import type { PasswordSchema } from '@turystack/fields'
 import type { Ids, List, Pagination, Search, Sort } from '@turystack/query-dsl'
 
 import type { OrganizationKind } from '@/entities/organization/organization.types.js'
-// turystack:if email
+// turystack:if email || company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
 import type { User } from '@/entities/user/user.entity.js'
 // turystack:end
 
 // turystack:if sign_in_password
 export type Password = z.output<ReturnType<typeof PasswordSchema>>
+
+// turystack:end
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+// What a sign-up types to say whose account it is.
+export type SignUpContacts = {
+// turystack:if email_required
+  email: User['email']
+// turystack:end
+// turystack:if phone_required
+  phone: User['phone']
+// turystack:end
+}
 
 // turystack:end
 export type UserListQuery = {

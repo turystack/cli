@@ -234,12 +234,13 @@ export const PERMISSION = {
   // turystack:audience-permissions
 } as const
 
-// AccessModule refuses to boot on a route outside these; `add audience` writes the next one here.
+// AccessModule refuses to boot on a route outside these; `add audience` writes the next one here. `access` is never a key of the catalogue: a role gives it by its audience.
 export const AUDIENCE_ACCESS = {
   auth: {
     public: true,
   },
   backoffice: {
+    access: 'backoffice:app.access',
     clients: [
       'backoffice',
     ],
@@ -247,6 +248,7 @@ export const AUDIENCE_ACCESS = {
     permissions: 'backoffice',
   },
   customer: {
+    access: 'customer:app.access',
     clients: [
       'customer',
     ],
@@ -682,5 +684,5 @@ export const ALWAYS_GRANTED_KEYS: ReadonlySet<string> = new Set(
   PERMISSIONS.map(({ key }) => key).filter((key) => OWN_ACCOUNT_KEY.test(key)),
 )
 
-// The most keys one page of the catalogue holds: what a role's screen reads whole.
-export const PERMISSION_CATALOGUE_PAGE_MAX = 200
+// The keys the catalogue declares, and so the size of its one page: it grows with them.
+export const PERMISSION_CATALOGUE_SIZE = PERMISSION_KEYS.length

@@ -9,9 +9,13 @@ import { iamExceptions } from '@/support/iam.exceptions.js'
 import type { Organization } from '@/entities/organization/organization.entity.js'
 import {
   ALWAYS_GRANTED_KEYS,
+  AUDIENCE_ACCESS,
   PERMISSIONS,
 } from '@/entities/permission/permission.constants.js'
-import type { PermissionKey } from '@/entities/permission/permission.types.js'
+import type {
+  AudienceAccess,
+  PermissionKey,
+} from '@/entities/permission/permission.types.js'
 import {
   OWNER_ROLE_KEY,
   PLATFORM_PERMISSION_KEYS,
@@ -278,6 +282,23 @@ export class Role extends EntityOf(roleSchema) {
 
       return serves && ownAccount
     }).map(({ key }) => key)
+  }
+
+  // The apps a role of each kind opens: worked out when a profile is read, never granted, stored or listed.
+  static accessKeys(kind: RoleKind): string[] {
+    const audiences: AudienceAccess[] = Object.values(AUDIENCE_ACCESS)
+    const platformRole = kind === 'platform'
+
+    return audiences.flatMap((audience) => {
+      const opened =
+        !('public' in audience) && (audience.operator ?? false) === platformRole
+
+      return opened
+        ? [
+            audience.access,
+          ]
+        : []
+    })
   }
 
   // What a role is granted: the keys asked, and the account keys every role of its kind holds.

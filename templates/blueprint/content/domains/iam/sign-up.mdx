@@ -83,7 +83,11 @@ O cadastro passa por `user` e `user_role`, numa transação só.
 {/* turystack:if sign_up_email_code || sign_up_phone_code */}
 1. O contato recebe um código; errado ou vencido, `iam.verification_failed`.
 {/* turystack:end */}
+{/* turystack:if company && sign_up_email_code || company && sign_up_phone_code */}
+1. A conta é criada; se o contato provado já é de uma, ela é usada (`IAM-44`).
+{/* turystack:else */}
 1. A conta é criada; com um contato já usado, `iam.already_registered`.
+{/* turystack:end */}
 {/* turystack:if company && !workspaces */}
 1. A organização nasce com o nome informado, e a pessoa vira `owner` dela.
 {/* turystack:end */}
@@ -94,6 +98,24 @@ O cadastro passa por `user` e `user_role`, numa transação só.
 1. A pessoa ganha o papel de cliente.
 {/* turystack:end */}
 1. A sessão abre, sem pedir a prova de novo.
+{/* turystack:if company && sign_up_email_code || company && sign_up_phone_code */}
+
+## Quem já tem conta
+
+A conta existente ganha a organização nova, com a pessoa como `owner`, e a sessão abre nela.
+
+Nome, contatos e formas de entrar não mudam. A resposta diz que a conta já existia: `account_existed`.
+
+| Situação | O que acontece |
+|---|---|
+| O código prova o contato da conta | A conta ganha a organização. |
+| O código está errado | Recusa igual à de um contato sem conta. |
+| Os contatos digitados são de pessoas diferentes | `iam.already_registered` |
+| A conta foi excluída ou nunca provou o contato | `iam.already_registered` |
+{/* turystack:if sign_in_password */}
+| A senha da conta está travada | `iam.already_registered` |
+{/* turystack:end */}
+{/* turystack:end */}
 {/* turystack:if email_verification */}
 
 ## Confirmar o e-mail
@@ -110,12 +132,19 @@ Até ser confirmado, o e-mail não serve para entrar, e outra pessoa pode usá-l
 | Id | Regra |
 |---|---|
 | `IAM-17` | Só o app de quem usa o produto abre conta; o `backoffice` nunca. |
+{/* turystack:if company && sign_up_email_code || company && sign_up_phone_code */}
+| `IAM-44` | O cadastro só usa uma conta existente depois de o código provar um contato dela. |
+{/* turystack:end */}
 
 ## Validações
 
 | Condição | Error code |
 |---|---|
+{/* turystack:if company && sign_up_email_code || company && sign_up_phone_code */}
+| O contato é de uma conta que o código não prova, ou excluída | `iam.already_registered` |
+{/* turystack:else */}
 | O contato já é de uma conta, mesmo excluída | `iam.already_registered` |
+{/* turystack:end */}
 {/* turystack:if sign_up_email_code || sign_up_phone_code */}
 | O código está errado, vencido ou já foi usado | `iam.verification_failed` |
 {/* turystack:end */}
@@ -129,4 +158,9 @@ Até ser confirmado, o e-mail não serve para entrar, e outra pessoa pode usá-l
 
 ## Critérios de aceite
 
+{/* turystack:if company && sign_up_email_code || company && sign_up_phone_code */}
+- `IAM-AC-28` — dada uma conta, quando a pessoa se cadastra com o código certo, então a conta ganha uma organização nova.
+- `IAM-AC-29` — dado o mesmo cadastro enviado duas vezes, quando os dois chegam, então só uma organização nasce.
+{/* turystack:else */}
 - `IAM-AC-20` — dado um contato que já tem conta, quando alguém se cadastra com ele, então `iam.already_registered`.
+{/* turystack:end */}

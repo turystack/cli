@@ -9,6 +9,7 @@ import {
   eventually,
 // turystack:if !sign_in_password
   TestAudienceClient,
+  TestAudienceRequestError,
 // turystack:end
 // turystack:if notice_email && email_required
   type TestMessage,
@@ -333,6 +334,26 @@ export async function signIn(
   }
 }
 
+/** What the sign-in answers a person the application does not serve. */
+export async function signInRefusal(
+  account: {
+    __SIGN_IN_CONTACT__: string
+    password?: string
+  },
+  client: Client = 'console',
+): Promise<string> {
+  const flow = await authorize(client)
+  const { body, status } = await apiClient()
+    .post('/api/v1/auth/sign-in')
+    .send({
+      __IDENTIFIER__: account.__SIGN_IN_CONTACT__,
+      password: account.password,
+      transaction_id: flow.transactionId,
+    })
+
+  return `${status} ${body.code}`
+}
+
 // turystack:else
 /**
  * The authorization of a person of the run completed: the test audience finds
@@ -391,6 +412,32 @@ export async function signIn(
     refresh_token: session.refresh_token,
     user_id: completed.userId,
   }
+}
+
+// turystack:end
+// turystack:if !sign_in_password
+/** What the sign-in answers a person the application does not serve. */
+export async function signInRefusal(
+  account: Pick<Session, 'address'>,
+  client: Client = 'console',
+): Promise<string> {
+  const flow = await authorize(client)
+
+  try {
+    await completeAuthorization(account, flow.transactionId)
+  } catch (error) {
+    if (error instanceof TestAudienceRequestError) {
+      const { code } = error.body as {
+        code: string
+      }
+
+      return `${error.status} ${code}`
+    }
+
+    throw error
+  }
+
+  return 'signed in'
 }
 
 // turystack:end

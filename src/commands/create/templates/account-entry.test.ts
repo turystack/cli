@@ -283,20 +283,12 @@ describe('a company entered by invitation', () => {
     organization_entry: 'invite',
   })
 
-  it('keeps the use-case that creates one, and tells who has none how to enter', () => {
+  it('keeps the use-case that creates one', () => {
     expect(
       files[
         'domains/iam/src/use-cases/organization/create-organization/create-organization.use-case.ts'
       ],
     ).toBeDefined()
-    expect(
-      files[
-        'apps/console/src/features/organization/components/organization-switcher/organization-switcher.tsx'
-      ],
-    ).toContain("t('byInvitation')")
-    expect(files['apps/console/src/i18n/pt-br/iam/index.ts']).toContain(
-      'A entrada é por convite',
-    )
   })
 })
 
@@ -410,7 +402,6 @@ describe('an open sign-up', () => {
     expect(mentions(files, FOUNDING).length > 0).toBe(features.has('company'))
     expect(mentions(files, BY_TEAM)).toEqual([])
     expect(mentions(files, BY_THE_BACKOFFICE)).toEqual([])
-    expect(mentions(files, /byInvitation/u)).toEqual([])
   })
 })
 

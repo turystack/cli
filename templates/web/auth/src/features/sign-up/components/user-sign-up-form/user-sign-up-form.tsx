@@ -1,6 +1,6 @@
 // turystack:file-if sign_up_form
 import { zodResolver } from '@hookform/resolvers/zod'
-// turystack:if sign_up_email_code || sign_up_phone_code
+// turystack:if sign_up_email_code || sign_up_phone_code || company && sign_in_apple
 import { useState } from 'react'
 // turystack:end
 import { Controller, useForm } from 'react-hook-form'
@@ -47,6 +47,9 @@ import { useCompleteSignIn } from '@/hooks/use-complete-sign-in/use-complete-sig
 import { useRefusal } from '@/hooks/use-refusal/use-refusal'
 // turystack:if sign_up_email_code || sign_up_phone_code
 import { useSignUpCode } from '@/hooks/use-sign-up-code/use-sign-up-code'
+// turystack:end
+// turystack:if company && sign_up_email_code || company && sign_up_phone_code || company && sign_in_apple
+import { AccountExisted } from '@/ui/account-existed/account-existed'
 // turystack:end
 import { AuthHeading } from '@/ui/auth-heading/auth-heading'
 import { RefusalAlert } from '@/ui/refusal-alert/refusal-alert'
@@ -98,11 +101,20 @@ export function UserSignUpForm({
     },
     resolver: zodResolver(signUpValues),
   })
+// turystack:if company && sign_up_email_code || company && sign_up_phone_code || company && sign_in_apple
+  const [accountUrl, setAccountUrl] = useState<string>()
+// turystack:end
   const errors = form.formState.errors
   const refusal = useRefusal({
     clientId,
   })
 
+// turystack:if company && sign_up_email_code || company && sign_up_phone_code || company && sign_in_apple
+  if (accountUrl !== undefined) {
+    return <AccountExisted onContinue={() => onSignedIn(accountUrl)} />
+  }
+
+// turystack:end
   if (!transactionId) {
     return <Typography>{tSignIn('missingTransaction')}</Typography>
   }
@@ -135,6 +147,9 @@ export function UserSignUpForm({
       <UserSignUpCodeForm
         clientId={clientId}
         details={details}
+// turystack:if company
+        onAccountExisted={setAccountUrl}
+// turystack:end
         onBack={handleBack}
         onSendAgain={signUpCode.sendAgain}
         onSignedIn={onSignedIn}
@@ -179,8 +194,14 @@ export function UserSignUpForm({
 {/* turystack:if sign_in_social */}
         <SocialSignInButtons
           clientId={clientId}
+// turystack:if company && sign_in_apple
+          onAccountExisted={setAccountUrl}
+// turystack:end
 // turystack:if sign_in_apple
           onSignedIn={onSignedIn}
+// turystack:end
+// turystack:if company
+          signUp
 // turystack:end
           transactionId={transactionId}
         />

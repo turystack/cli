@@ -37,6 +37,9 @@ const NOW = new Date('2026-09-07T09:41:00.000Z')
 const USER_ID: PrefixedId<'usr'> = 'usr_00UTbTGAj02vptbQdLyYx7M8'
 const SESSION_ID: PrefixedId<'ses'> = 'ses_00UTbTz3Q02vbMIZo4Vbukdc'
 
+const BACKOFFICE_ACCESS = 'backoffice:app.access'
+const CUSTOMER_ACCESS = 'customer:app.access'
+
 function holding(audience: 'customer' | 'platform', ...keys: string[]) {
   return Object.assign(
     mockUserRole({
@@ -110,6 +113,8 @@ describe('FindAccessProfileUseCase', () => {
     expect(profile).toEqual({
       organization_id: null,
       permission_ids: [
+        BACKOFFICE_ACCESS,
+        CUSTOMER_ACCESS,
         'customer:profile.read',
       ],
       user_id: USER_ID,
@@ -163,6 +168,8 @@ describe('FindAccessProfileUseCase', () => {
       client,
       organization_id: null,
       permission_ids: [
+        BACKOFFICE_ACCESS,
+        CUSTOMER_ACCESS,
         key,
       ],
       session_id: SESSION_ID,
@@ -170,7 +177,7 @@ describe('FindAccessProfileUseCase', () => {
     })
   })
 
-  it('gives who holds no role where they signed in no key at all', async () => {
+  it('gives who holds no role where they signed in no key there, nor its access', async () => {
     const { resolveProfile: resolver } = resolveProfile(
       personWith(
         [
@@ -184,7 +191,9 @@ describe('FindAccessProfileUseCase', () => {
 
     const profile = await resolver.resolveProfile(USER_ID, undefined, SESSION_ID)
 
-    expect(profile?.permission_ids).toEqual([])
+    expect(profile?.permission_ids).toEqual([
+      CUSTOMER_ACCESS,
+    ])
   })
 
   it.each([
@@ -337,7 +346,7 @@ describe('FindAccessProfileUseCase, on the database', () => {
     expect(team?.permission_ids).not.toContain('customer:profile.read')
   })
 
-  databaseTest('leaves who was taken off the team with no key on the backoffice', async () => {
+  databaseTest('leaves who was taken off the team with no key on the backoffice, nor its access', async () => {
     const held = await joinTheTeam(ana.user_id)
     const session = await openSession({
       client: 'backoffice',
@@ -353,7 +362,9 @@ describe('FindAccessProfileUseCase, on the database', () => {
       session.session_id,
     )
 
-    expect(profile?.permission_ids).toEqual([])
+    expect(profile?.permission_ids).toEqual([
+      CUSTOMER_ACCESS,
+    ])
   })
 
   databaseTest('answers nobody for a revoked session', async () => {

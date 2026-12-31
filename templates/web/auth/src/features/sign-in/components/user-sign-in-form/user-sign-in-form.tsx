@@ -113,6 +113,9 @@ export function UserSignInForm({
         <RefusalAlert
           message={refusal.message}
           onSignInAgain={refusal.onSignInAgain}
+// turystack:if company && sign_up_form
+          onSignUp={refusal.denied && signUpOpen ? onSignUp : undefined}
+// turystack:end
         />
         <Form onSubmit={form.handleSubmit(onSubmit)}>
           {/* turystack:if phone_proof */}

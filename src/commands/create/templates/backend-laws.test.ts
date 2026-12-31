@@ -729,7 +729,7 @@ describe('the audiences a sign-in may reach (roadmap 33, items 20–21)', () => 
     expect(found).toEqual([])
   })
 
-  it('refuses the platform to a person with no platform membership when the sign-in resolves', () => {
+  it('refuses an app to a person with no organization of its kind when the sign-in resolves', () => {
     const resolve =
       iam[
         'src/use-cases/membership/get-sign-in-scope/get-sign-in-scope.use-case.ts'
@@ -737,7 +737,7 @@ describe('the audiences a sign-in may reach (roadmap 33, items 20–21)', () => 
 
     expect(resolve).toContain('Membership.checkIfAdmits(scopes, kind)')
     expect(iam['src/entities/membership/membership.entity.ts']).toMatch(
-      /kind === 'platform'[\s\S]*?throw new iamExceptions\.operatorRequired\(\)/u,
+      /checkIfAdmits\([\s\S]*?throw new AccessForbiddenException\(\)/u,
     )
   })
 

@@ -1651,7 +1651,10 @@ function renderProfileProvider(
     'useUserProfileTimeZone',
   ]
 
-  return `import { ${pieces.join(', ')} } from '${scope}/web-ui'
+  return `import { useEffect } from 'react'
+
+import { useSession } from '${scope}/oauth-clients/react'
+import { ${pieces.join(', ')} } from '${scope}/web-ui'
 
 import type { UserProfileProviderProps } from '@/features/account/components/user-profile-provider/user-profile-provider.types'
 import { useGetProfile } from '@/~sdk/profile/get-profile'
@@ -1662,13 +1665,26 @@ function never() {
 }
 
 export function UserProfileProvider({ children }: UserProfileProviderProps) {
+  const { expire } = useSession()
+  const query = useGetProfile()
   const outcome = useKeptDataOutcome<Profile>({
     empty: never,
-    query: useGetProfile(),
+    query,
   })
+  // Every session reads its own profile: refused, the app itself is closed to it.
+  const closed = outcome.status === 'denied'
   const profile = outcome.status === 'success' ? outcome.data : undefined
   // Unknown while it loads, so nothing reads as denied meanwhile.
   const loading = outcome.status === 'pending'
+
+  useEffect(() => {
+    if (closed) {
+      expire()
+    }
+  }, [
+    closed,
+    expire,
+  ])
 
   useUserProfileTimeZone(profile?.user.time_zone)
 ${multilingual ? '  useUserProfileLocale(profile?.user.locale)\n' : ''}
@@ -1689,9 +1705,10 @@ function renderProfileProviderTest({ permission, scope }: Names): string {
 import { useTimeZone } from 'use-intl'
 import { describe, expect, it, vi } from 'vitest'
 
-import { renderWithProviders } from '@turystack/react-testing'
+import { apiFailure, renderHookWithProviders, renderWithProviders } from '@turystack/react-testing'
 import { Protected } from '@turystack/react-ui'
 
+import { useSession } from '${scope}/oauth-clients/react'
 import { UserProfileProvider } from './user-profile-provider'
 import { makeProfile } from '@/support/test/fixtures/profile'
 import { answerWith } from '${scope}/web-ui/testing'
@@ -1747,6 +1764,28 @@ describe('UserProfileProvider', () => {
     mount()
 
     expect(await screen.findByText(/^denied/u)).toBeDefined()
+  })
+
+  it('ends the session when the app itself is closed to it, and only then', async () => {
+    const { expire } = renderHookWithProviders(() => useSession()).result
+      .current
+
+    read.mockRejectedValue(apiFailure(500, 'INTERNAL_SERVER_ERROR', 'Error'))
+
+    const { unmount } = mount()
+
+    await waitFor(() => {
+      expect(read).toHaveBeenCalled()
+    })
+    expect(expire).not.toHaveBeenCalled()
+    unmount()
+
+    read.mockRejectedValue(apiFailure(403, 'access.forbidden', 'Forbidden'))
+    mount()
+
+    await waitFor(() => {
+      expect(expire).toHaveBeenCalled()
+    })
   })
 
   it('denies nothing while the profile is on its way', () => {

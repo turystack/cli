@@ -7,6 +7,7 @@ import type {
 import { isId } from '@turystack/fields'
 import { ClockService, systemReader } from '@turystack/nestjs-context'
 import { InjectRepository, type Repository } from '@turystack/nestjs-database'
+import { unique } from '@turystack/utils'
 
 import { getClient } from '__SCOPE__/oauth-clients'
 
@@ -88,11 +89,18 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
 
       return Role.keysOf(held?.role?.role_permissions ?? [])
     }
+    // Every app the person's roles open, wherever this session is.
+    const accessKeys = unique(
+      person.user_roles.flatMap((userRole) => Role.accessKeys(userRole.audience)),
+    )
 
     if (sessionId === undefined) {
       return {
         organization_id: null,
-        permission_ids: permissionsOf('customer'),
+        permission_ids: [
+          ...accessKeys,
+          ...permissionsOf('customer'),
+        ],
         user_id: userId,
       }
     }
@@ -107,9 +115,10 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
     return {
       client: session.client,
       organization_id: null,
-      permission_ids: permissionsOf(
-        getClient(session.client)?.roleAudience ?? 'customer',
-      ),
+      permission_ids: [
+        ...accessKeys,
+        ...permissionsOf(getClient(session.client)?.roleAudience ?? 'customer'),
+      ],
       session_id: sessionId,
       user_id: userId,
     }

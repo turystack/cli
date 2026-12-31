@@ -301,15 +301,6 @@ const IAM_ERRORS: CopyTree = {
       'Seu acesso a esta organização está suspenso. Fale com um administrador.',
   },
   not_found: NOT_FOUND,
-  operator_required: {
-    de: 'Hier melden sich nur Betreiber der Plattform an. Nutzen Sie die Konsole, um Ihre Organisation zu öffnen.',
-    en: 'Only platform operators sign in here. Use the console to reach your organization.',
-    es: 'Aquí solo entran los operadores de la plataforma. Usa la consola para acceder a tu organización.',
-    fr: 'Seuls les opérateurs de la plateforme se connectent ici. Utilisez la console pour accéder à votre organisation.',
-    it: 'Qui accedono solo gli operatori della piattaforma. Usa la console per accedere alla tua organizzazione.',
-    'pt-br':
-      'Só operadores da plataforma entram aqui. Use o console para acessar sua organização.',
-  },
   organization_already_suspended: {
     de: 'Diese Organisation ist bereits gesperrt.',
     en: 'This organization is already suspended.',
@@ -596,14 +587,6 @@ const PERSON_ERRORS: CopyTree = {
     fr: 'Cette personne ne fait plus partie de l’équipe.',
     it: 'Questa persona non fa più parte del team.',
     'pt-br': 'Esta pessoa não faz mais parte da equipe.',
-  },
-  operator_required: {
-    de: 'Hier meldet sich nur das Team an.',
-    en: 'Only the team signs in here.',
-    es: 'Aquí solo entra el equipo.',
-    fr: 'Seule l’équipe se connecte ici.',
-    it: 'Qui accede solo il team.',
-    'pt-br': 'Só a equipe entra aqui.',
   },
   permission_not_grantable: {
     de: 'Eine dieser Berechtigungen kann keiner Rolle des Teams gegeben werden.',
@@ -904,6 +887,62 @@ const LOCALE_NOT_SAVED: Copy = {
 }
 
 /** The brand panel beside a split sign-in — a line of welcome and one muted line — and the footer's copyright. */
+const CREATE_ACCOUNT: Copy = {
+  de: 'Ein Konto erstellen',
+  en: 'Create an account',
+  es: 'Crear una cuenta',
+  fr: 'Créer un compte',
+  it: 'Crea un account',
+  'pt-br': 'Criar uma conta',
+}
+
+const NO_ACCESS: Copy = {
+  de: 'Ihr Konto hat keinen Zugriff auf diese App.',
+  en: 'Your account has no access to this app.',
+  es: 'Tu cuenta no tiene acceso a esta app.',
+  fr: 'Votre compte n’a pas accès à cette application.',
+  it: 'Il tuo account non ha accesso a questa app.',
+  'pt-br': 'Sua conta não tem acesso a este app.',
+}
+
+const ACCOUNT_EXISTED: CopyTree = {
+  continue: {
+    de: 'Weiter',
+    en: 'Continue',
+    es: 'Continuar',
+    fr: 'Continuer',
+    it: 'Continua',
+    'pt-br': 'Continuar',
+  },
+  description: {
+    de: 'Wir haben Ihr bestehendes Konto verwendet: Ihre Daten bleiben gleich, und die neue Organisation gehört dazu.',
+    en: 'We used the account you already had: its details stay the same, and the new organization is yours.',
+    es: 'Usamos la cuenta que ya tenías: sus datos siguen iguales y la nueva organización es tuya.',
+    fr: 'Nous avons utilisé votre compte existant : ses données restent les mêmes et la nouvelle organisation est à vous.',
+    it: 'Abbiamo usato l’account che avevi già: i suoi dati restano uguali e la nuova organizzazione è tua.',
+    'pt-br':
+      'Usamos a conta que você já tinha: os dados dela continuam os mesmos, e a nova organização é sua.',
+  },
+  title: {
+    de: 'Sie hatten bereits ein Konto',
+    en: 'You already had an account',
+    es: 'Ya tenías una cuenta',
+    fr: 'Vous aviez déjà un compte',
+    it: 'Avevi già un account',
+    'pt-br': 'Você já tinha uma conta',
+  },
+}
+
+/** A sign-up the account may already exist for: a code or a provider proves whose it is. */
+function accountMayExist(features: Features): boolean {
+  const proved =
+    features.has('sign_up_email_code') ||
+    features.has('sign_up_phone_code') ||
+    features.has('sign_in_social')
+
+  return features.has('company') && features.has('open_sign_up') && proved
+}
+
 const BRAND_PANEL: CopyTree = {
   copyright: {
     de: '© {year} {brand}',
@@ -1097,6 +1136,11 @@ function appCopy(
         },
         ...(kind === 'auth'
           ? {
+              createAccount: wordsWhen(
+                (features) =>
+                  features.has('company') && features.has('open_sign_up'),
+                CREATE_ACCOUNT,
+              ),
               signInAgain: SIGN_IN_AGAIN,
             }
           : {}),
@@ -1119,6 +1163,7 @@ function appCopy(
       },
       ...(kind === 'auth'
         ? {
+            accountExisted: wordsWhen(accountMayExist, ACCOUNT_EXISTED),
             brand: BRAND_PANEL,
             codeExpired: wordsWhen(
               (features) =>
@@ -1588,6 +1633,7 @@ export function signInScreenCopy(): CopyTree {
       'pt-br':
         'Abra esta página a partir do aplicativo em que você quer entrar.',
     },
+    noAccess: NO_ACCESS,
     noAccount: wordsWith('sign_up_form', {
       de: 'Noch kein Konto?',
       en: 'No account yet?',
@@ -1615,14 +1661,7 @@ export function signInScreenCopy(): CopyTree {
         'pt-br': 'Informe sua senha.',
       },
     }),
-    signUp: wordsWith('sign_up_form', {
-      de: 'Ein Konto erstellen',
-      en: 'Create an account',
-      es: 'Crear una cuenta',
-      fr: 'Créer un compte',
-      it: 'Crea un account',
-      'pt-br': 'Criar uma conta',
-    }),
+    signUp: wordsWith('sign_up_form', CREATE_ACCOUNT),
     submit: wordsWith('sign_in_password', {
       de: 'Anmelden',
       en: 'Sign in',

@@ -6,9 +6,9 @@ import { RecordNotCreatedError } from '@turystack/nestjs-database'
 import { fakeRepository, readQuery } from '@turystack/nestjs-database/testing'
 import { iamExceptions } from '@/support/iam.exceptions.js'
 import {
-  MAX_ORGANIZATION_SLUG_ATTEMPTS,
   mockOrganization,
   ORGANIZATION_FOUNDING_ATTEMPTS,
+  Organization,
   OrganizationCreated,
 } from '@/entities/organization/index.js'
 import { CreateOrganizationUseCase } from '@/use-cases/organization/create-organization/index.js'
@@ -31,10 +31,10 @@ const publisherService = {
 const NOW = new Date('2026-09-07T09:41:00.000Z')
 
 function createOrganization(
-  methods: { exists?: unknown; upsert?: unknown } = {},
+  methods: { findMany?: unknown; upsert?: unknown } = {},
 ) {
   const organizationRepository = fakeRepository<'iam_organization'>({
-    exists: false,
+    findMany: [],
     upsert: mockOrganization(),
     ...methods,
   })
@@ -76,7 +76,7 @@ describe('CreateOrganizationUseCase', () => {
       vi.mocked(organizationRepository.upsert).mock.calls[0] ?? []
 
     expect(organization).toEqual(mockOrganization())
-    expect(organizationRepository.exists).not.toHaveBeenCalled()
+    expect(organizationRepository.findMany).not.toHaveBeenCalled()
     expect(argument).toMatchObject({
       data: {
         kind: 'customer',
@@ -113,7 +113,7 @@ describe('CreateOrganizationUseCase', () => {
       vi.mocked(organizationRepository.upsert).mock.calls[0] ?? []
 
     expect(organization).toEqual(mockOrganization())
-    expect(organizationRepository.exists).not.toHaveBeenCalled()
+    expect(organizationRepository.findMany).not.toHaveBeenCalled()
     expect(argument).toMatchObject({
       data: {
         kind: 'customer',
@@ -137,56 +137,55 @@ describe('CreateOrganizationUseCase', () => {
   })
 // turystack:end
 
-  it('takes the first numbered slug of the name nobody holds, deleted ones counted', async () => {
-    const exists = vi
-      .fn()
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(true)
-      .mockResolvedValue(false)
+  it('takes the first numbered slug of the name nobody holds, deleted ones counted, in one read', async () => {
+    const findMany = vi.fn().mockResolvedValue([
+      {
+        slug: 'acme-viagens-1',
+      },
+      {
+        slug: 'acme-viagens',
+      },
+      {
+        slug: 'acme-viagens-3',
+      },
+    ])
     const { createOrganization: create, organizationRepository } =
       createOrganization({
-        exists,
+        findMany,
       })
 
     await create.execute({
       name: 'Acme Viagens',
     }, SYSTEM)
 
-    const queries = exists.mock.calls.map(([query]) => readQuery(query))
-
     expect(slugsWritten(organizationRepository.upsert)).toEqual([
       'acme-viagens-2',
     ])
-    expect(queries[0]).toMatchObject({
+    expect(findMany).toHaveBeenCalledTimes(1)
+    expect(readQuery(findMany.mock.calls[0]?.[0])).toMatchObject({
       where: {
-        eq: [
+        inArray: [
           'slug',
-          'acme-viagens',
+          Organization.slugCandidates('Acme Viagens'),
         ],
       },
       withDeleted: true,
-    })
-    expect(queries[2]?.where).toEqual({
-      eq: [
-        'slug',
-        'acme-viagens-2',
-      ],
     })
   })
 
   it('makes the slug unique with the clock once every numbered one is taken', async () => {
     const { createOrganization: create, organizationRepository } =
       createOrganization({
-        exists: true,
+        findMany: Organization.slugCandidates('Acme Viagens').map((slug) => ({
+          slug,
+        })),
       })
 
     await create.execute({
       name: 'Acme Viagens',
     }, SYSTEM)
 
-    expect(organizationRepository.exists).toHaveBeenCalledTimes(
-      MAX_ORGANIZATION_SLUG_ATTEMPTS,
-    )
+    expect(organizationRepository.findMany).toHaveBeenCalledTimes(1)
     expect(slugsWritten(organizationRepository.upsert)).toEqual([
       `acme-viagens-${NOW.getTime()}`,
     ])
@@ -214,13 +213,16 @@ describe('CreateOrganizationUseCase', () => {
       .fn()
       .mockRejectedValueOnce(new RecordNotCreatedError('iam_organization'))
       .mockResolvedValue(mockOrganization())
-    const exists = vi
+    const findMany = vi
       .fn()
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true)
-      .mockResolvedValue(false)
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([
+        {
+          slug: 'acme-viagens',
+        },
+      ])
     const { createOrganization: create } = createOrganization({
-      exists,
+      findMany,
       upsert,
     })
 

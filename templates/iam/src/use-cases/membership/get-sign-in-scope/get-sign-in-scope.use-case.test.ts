@@ -1,9 +1,9 @@
 // turystack:file-if workspaces
+import { AccessForbiddenException } from '@turystack/nestjs-access'
 import { systemReader } from '@turystack/nestjs-context'
 import type { PrefixedId } from '@turystack/fields'
 import { assert, describe, expect, it, vi } from 'vitest'
 import { fakeRepository, readQuery } from '@turystack/nestjs-database/testing'
-import { iamExceptions } from '@/support/iam.exceptions.js'
 import { mockMembership } from '@/entities/membership/index.js'
 import { GetSignInScopeUseCase } from '@/use-cases/membership/get-sign-in-scope/index.js'
 import { ContextModule } from '@turystack/nestjs-context'
@@ -113,7 +113,7 @@ describe('GetSignInScopeUseCase', () => {
     })
   })
 
-  it('signs in with no organization when none the client serves is active', async () => {
+  it('refuses a client none of whose organizations is active for the person', async () => {
     const { resolveSignIn: resolve } = resolveSignIn([
       held({
         status: 'suspended',
@@ -134,11 +134,7 @@ describe('GetSignInScopeUseCase', () => {
         organization_kind: 'customer',
         user_id: ANA,
       }, SYSTEM),
-    ).resolves.toEqual({
-      choose: false,
-      organization_id: null,
-      workspace_id: null,
-    })
+    ).rejects.toThrow(AccessForbiddenException)
   })
 
   it('refuses the backoffice to a person who holds no platform membership, a customer included', async () => {
@@ -160,7 +156,7 @@ describe('GetSignInScopeUseCase', () => {
         organization_kind: 'platform',
         user_id: ANA,
       }, SYSTEM),
-    ).rejects.toThrow(iamExceptions.operatorRequired)
+    ).rejects.toThrow(AccessForbiddenException)
   })
 
   it('reads nothing for a client that serves no organization', async () => {
@@ -286,7 +282,7 @@ describe('GetSignInScopeUseCase, on the database', () => {
         organization_kind: 'platform',
         user_id: ana.user_id,
       }, SYSTEM),
-    ).rejects.toThrow(iamExceptions.operatorRequired)
+    ).rejects.toThrow(AccessForbiddenException)
   })
 
   databaseTest('asks to choose between two active organizations', async () => {

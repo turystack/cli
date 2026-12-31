@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Actor } from '@/support/iam.authority.js'
 import { iamExceptions } from '@/support/iam.exceptions.js'
 
-import { PERMISSION } from '@/entities/permission/index.js'
+import { PERMISSION, PERMISSIONS } from '@/entities/permission/index.js'
 import { mockRole, Role, type RoleRelations } from '@/entities/role/index.js'
 
 const ORGANIZATION_ID: PrefixedId<'org'> = 'org_00UTbS6uO030GzsnP45TGzmy'
@@ -373,10 +373,14 @@ describe('Role', () => {
       ).toThrow(iamExceptions.backofficeRoleOutsidePlatform)
     })
 
-    it('refuses a key the catalogue does not ship', () => {
+    it.each([
+      'console:removed.long-ago',
+      'console:app.access',
+      'backoffice:app.access',
+    ])('refuses %s, which the catalogue does not ship', (key) => {
       expect(() =>
         Role.checkIfGrantable([
-          'console:removed.long-ago',
+          key,
         ]),
       ).toThrow(iamExceptions.permissionNotGrantable)
     })
@@ -401,6 +405,10 @@ describe('Role', () => {
       [
         'a key the catalogue does not ship',
         'backoffice:removed.long-ago',
+      ],
+      [
+        'the key that opens the app',
+        'backoffice:app.access',
       ],
     ])('refuses %s', (_case, key) => {
       expect(() =>
@@ -489,6 +497,32 @@ describe('Role', () => {
           PERMISSION.backoffice.session.revoke_others,
         ].sort(),
       )
+    })
+  })
+
+  describe('accessKeys', () => {
+    it('opens the backoffice to a role of the platform, and the console to every other', () => {
+      expect(Role.accessKeys('platform')).toEqual([
+        'backoffice:app.access',
+      ])
+      expect(Role.accessKeys('environment')).toContain('console:app.access')
+      expect(Role.accessKeys('organization')).toEqual(
+        Role.accessKeys('environment'),
+      )
+      expect(Role.accessKeys('organization')).not.toContain(
+        'backoffice:app.access',
+      )
+    })
+
+    it('opens no app with a key the catalogue lists or a role stores', () => {
+      const keys = [
+        ...Role.accessKeys('platform'),
+        ...Role.accessKeys('organization'),
+      ]
+      const listed = PERMISSIONS.map((permission): string => permission.key)
+
+      expect(keys.filter((key) => listed.includes(key))).toEqual([])
+      expect(Role.grantedKeys([]).some((key) => keys.includes(key))).toBe(false)
     })
   })
 

@@ -2,6 +2,7 @@ import type { PrefixedId } from '@turystack/fields'
 import { describe, expect, it } from 'vitest'
 
 import { trackEntity, UntrackedEntityError } from '@turystack/entity'
+import { AccessForbiddenException } from '@turystack/nestjs-access'
 
 import type { Actor } from '@/support/iam.authority.js'
 import { iamExceptions } from '@/support/iam.exceptions.js'
@@ -238,7 +239,7 @@ describe('UserRole', () => {
   describe('checkIfJoinable', () => {
     it('refuses the team to a person nobody invited', () => {
       expect(() => UserRole.checkIfJoinable('platform')).toThrow(
-        iamExceptions.operatorRequired,
+        AccessForbiddenException,
       )
     })
 

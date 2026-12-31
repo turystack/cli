@@ -258,7 +258,9 @@ describe('the backoffice', () => {
   it('acts as the operator of the platform, or every one of its reads fails', () => {
     expect(
       read(iam, 'src/entities/permission/permission.constants.ts'),
-    ).toMatch(/backoffice: \{\n\s+clients: \[[^\]]*\],\n\s+operator: true,/u)
+    ).toMatch(
+      /backoffice: \{\n\s+access: 'backoffice:app\.access',\n\s+clients: \[[^\]]*\],\n\s+operator: true,/u,
+    )
   })
 })
 

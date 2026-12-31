@@ -4368,15 +4368,6 @@ const ORGANIZATION_COPY: CopyTree = {
 
 /** The organization and workspace the session acts for: the card above the rail, when there is something to switch to. */
 const SWITCHER_COPY: CopyTree = {
-  byInvitation: wordsWith('company_invite_only', {
-    de: 'Sie gehören noch zu keiner Organisation. Der Zugang erfolgt per Einladung: Bitten Sie die Verwaltung darum.',
-    en: 'You are in no organization yet. You enter one by invitation: ask an administrator for it.',
-    es: 'Todavía no estás en ninguna organización. Se entra por invitación: pídela a quien administra.',
-    fr: 'Vous n’êtes encore dans aucune organisation. On y entre sur invitation : demandez-la à l’administration.',
-    it: 'Non sei ancora in nessuna organizzazione. Si entra su invito: chiedilo a chi amministra.',
-    'pt-br':
-      'Você ainda não está em nenhuma organização. A entrada é por convite: peça a quem administra.',
-  }),
   label: {
     de: 'Wo Sie gerade arbeiten',
     en: 'Where you are working',

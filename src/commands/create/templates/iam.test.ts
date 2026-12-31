@@ -585,6 +585,7 @@ describe('what leaves the domain', () => {
 
     expect(signUp).toContain('await this.createOrganizationUseCase.execute(')
     expect(signUp).toContain('await this.createMembershipUseCase.execute(')
-    expect(signUp).not.toContain('account')
+    // Who already has an account founds one too.
+    expect(signUp).toMatch(/const user = account\s+\?/u)
   })
 })

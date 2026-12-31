@@ -11,7 +11,7 @@ import {
 
 import {
   ALWAYS_GRANTED_KEYS,
-  PERMISSION_CATALOGUE_PAGE_MAX,
+  PERMISSION_CATALOGUE_SIZE,
   PERMISSIONS,
   permissionEntrySchema,
   permissionSchema,
@@ -19,7 +19,8 @@ import {
 
 export const permissionListQuery = QuerySchema({
   pagination: PaginationSchema({
-    maxLimit: PERMISSION_CATALOGUE_PAGE_MAX,
+    defaultLimit: PERMISSION_CATALOGUE_SIZE,
+    maxLimit: PERMISSION_CATALOGUE_SIZE,
   }),
   search: SearchSchema({
     fields: [
@@ -80,7 +81,7 @@ export const permissionBackofficeRoutes = [
       default: {
         data: CATALOGUE,
         meta: {
-          limit: 20,
+          limit: PERMISSION_CATALOGUE_SIZE,
           mode: 'page' as const,
           page: 1,
           total_items: CATALOGUE.length,

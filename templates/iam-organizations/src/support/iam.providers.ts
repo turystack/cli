@@ -81,6 +81,9 @@ import { VerifyNoPendingInvitationUseCase } from '@/use-cases/invitation/verify-
 import { RevokeOrganizationInvitationsUseCase } from '@/use-cases/invitation/revoke-organization-invitations/index.js'
 import { GetMembershipScopeUseCase } from '@/use-cases/membership/get-membership-scope/index.js'
 import { CreateMembershipUseCase } from '@/use-cases/membership/create-membership/index.js'
+// turystack:if company && open_sign_up && sign_in_social
+import { ListCustomerMembershipsByUserIdUseCase } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
+// turystack:end
 import { FindMembershipUseCase } from '@/use-cases/membership/find-membership/index.js'
 import { GetMembershipImpactUseCase } from '@/use-cases/membership/get-membership-impact/index.js'
 import { GetMembershipUseCase } from '@/use-cases/membership/get-membership/index.js'
@@ -140,6 +143,9 @@ import { ChangeUserEmailUseCase } from '@/use-cases/user/change-user-email/index
 // turystack:if phone_proof
 import { ChangeUserPhoneUseCase } from '@/use-cases/user/change-user-phone/index.js'
 // turystack:end
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+import { VerifySignUpUserUseCase } from '@/use-cases/user/verify-sign-up-user/index.js'
+// turystack:end
 import { FindUserUseCase } from '@/use-cases/user/find-user/index.js'
 import { DeleteUserOrchestrator } from '@/orchestrators/user/delete-user/index.js'
 import { GetUserImpactOrchestrator } from '@/orchestrators/user/get-user-impact/index.js'
@@ -156,7 +162,7 @@ import { GetUserUseCase } from '@/use-cases/user/get-user/index.js'
 import { ListUsersUseCase } from '@/use-cases/user/list-users/index.js'
 import { VerifyUserProofUseCase } from '@/use-cases/user/verify-user-proof/index.js'
 import { CreateProvedSessionOrchestrator } from '@/orchestrators/session/create-proved-session/index.js'
-// turystack:if sign_in_code || invitation_code || sign_in_social
+// turystack:if sign_in_code || invitation_code || sign_in_social || company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
 import { ChangeUserLastSignInUseCase } from '@/use-cases/user/change-user-last-sign-in/index.js'
 // turystack:end
 import { CreateUserUseCase } from '@/use-cases/user/create-user/index.js'
@@ -227,8 +233,14 @@ export const iamProviders = [
   DeleteOrganizationUseCase,
   UpdateRoleUseCase,
   GetAcceptableInvitationUseCase,
+// turystack:if company && open_sign_up && sign_in_social
+  ListCustomerMembershipsByUserIdUseCase,
+// turystack:end
   FindMembershipUseCase,
   ListPermissionsByKeysUseCase,
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+  VerifySignUpUserUseCase,
+// turystack:end
   FindUserUseCase,
 // turystack:if open_sign_up
   CreateOrganizationOrchestrator,
@@ -269,7 +281,7 @@ export const iamProviders = [
   GetInvitationOrchestrator,
   GetSignInClientUseCase,
   GetSignInIdentityUseCase,
-// turystack:if sign_in_code || invitation_code || sign_in_social
+// turystack:if sign_in_code || invitation_code || sign_in_social || company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
   ChangeUserLastSignInUseCase,
 // turystack:end
   CreateProvedSessionOrchestrator,

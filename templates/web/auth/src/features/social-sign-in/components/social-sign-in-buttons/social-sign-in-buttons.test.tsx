@@ -271,6 +271,9 @@ describe('the social sign-in buttons', () => {
     expect(startSocialRedirect).toHaveBeenCalledWith(setting, {
       clientId: '__PRODUCT_APP__',
       invitationToken: 'k3Jf9xQ2',
+// turystack:if company && open_sign_up
+      signUp: false,
+// turystack:end
       transactionId: 'tx_1',
     })
     expect(provide).not.toHaveBeenCalled()

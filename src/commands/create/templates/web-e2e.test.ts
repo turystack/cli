@@ -482,9 +482,7 @@ describe("a web app's E2E suite: one suite, two targets", () => {
   it('keeps a person outside the platform out of the backoffice at the sign-in', () => {
     const index = suite('backoffice')['e2e/index.e2e.test.ts'] ?? ''
 
-    expect(index).toMatch(
-      /await expect\(page\.getByRole\('alert'\)\)\.toHaveText\(\s*iam\.errors\.operator_required,/u,
-    )
+    expect(index).toContain('await signInRefused(page, tenant)')
     expect(index).not.toContain('iam.profile.unavailable')
   })
 
@@ -563,9 +561,8 @@ describe('the suite of an app added beside the ones create writes', () => {
         ''
 
       expect(home).toContain('await signInOperator(page, {')
-      expect(home).toContain('iam.errors.operator_required')
-      // The refusal is the one case that signs a tenant's own person in.
-      expect(home.match(/signIn\(page, tenant\)/gu)).toHaveLength(1)
+      expect(home.match(/signInRefused\(page, tenant\)/gu)).toHaveLength(1)
+      expect(home).not.toMatch(/signIn\(page, tenant\)/u)
       expect(home.match(/tag: '@smoke'/gu)).toHaveLength(1)
       expect(() => stripTypeScriptTypes(home)).not.toThrow()
     },

@@ -1415,7 +1415,7 @@ describe('the second review of roadmap 33 (items 20, 22)', () => {
         continue
       }
 
-      const offersSignUp = /t\('signUp'\)/u.test(code(source))
+      const offersSignUp = /t\('signUp'\)|refusal\.denied/u.test(code(source))
 
       if (offersSignUp && !/opensSignUp\(/u.test(source)) {
         found.push(

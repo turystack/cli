@@ -7,7 +7,7 @@ export type UserCodeSignInFormProps = {
 // turystack:if sign_in_password
   onUsePassword: () => void
 // turystack:end
-// turystack:if !sign_in_password && sign_up_form
+// turystack:if !sign_in_password && sign_up_form || company && sign_up_form
   onSignUp: () => void
 // turystack:end
   transactionId: string
@@ -26,5 +26,8 @@ export type UserCodeEntryStepProps = Pick<
 > & {
   __IDENTIFIER__: string
   onChange__Identifier__: () => void
+// turystack:if company && sign_up_form
+  onSignUp?: () => void // absent where the application opens no account
+// turystack:end
   sentCode?: SentCode
 }

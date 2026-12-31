@@ -5,6 +5,9 @@ import { iamExceptions } from '@/support/iam.exceptions.js'
 import {
   DEFAULT_TIME_ZONE,
   mockUser,
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+  mockUserContacts,
+// turystack:end
 // turystack:if sign_in_password
   SIGN_IN_FAILURE_LIMIT,
   SIGN_IN_LOCK_MINUTES,
@@ -480,6 +483,61 @@ describe('User', () => {
     })
   })
 
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+  describe('provedBySignUp', () => {
+    const proved = new Date('2026-09-02T10:00:00.000Z')
+    const typed = mockUserContacts('ana@acme.test')
+// turystack:if sign_in_password
+    const clock = [NOW] as const
+// turystack:else
+    const clock = [] as const
+// turystack:end
+    const ana = mockUser({
+      ...typed,
+// turystack:if sign_up_email_code
+      email_verified_at: proved,
+// turystack:end
+// turystack:if sign_up_phone_code
+      phone_verified_at: proved,
+// turystack:end
+    })
+
+    it('is the one account that holds a contact the codes proved', () => {
+      expect(User.provedBySignUp([ana], typed, ...clock)).toBe(ana)
+    })
+
+    it('is nobody when no account, or more than one, holds what was typed', () => {
+      expect(User.provedBySignUp([], typed, ...clock)).toBeUndefined()
+      expect(User.provedBySignUp([ana, mockUser()], typed, ...clock)).toBeUndefined()
+    })
+
+    it('is nobody when the account never proved the contact', () => {
+      const unproved = mockUser({
+        ...typed,
+// turystack:if sign_up_email_code
+        email_verified_at: null,
+// turystack:end
+// turystack:if sign_up_phone_code
+        phone_verified_at: null,
+// turystack:end
+      })
+
+      expect(User.provedBySignUp([unproved], typed, ...clock)).toBeUndefined()
+    })
+// turystack:if sign_in_password
+
+    it('is nobody while the sign-in of the account is locked', () => {
+      const locked = mockUser({
+        ...ana,
+        sign_in_unlocks_at: new Date(NOW.getTime() + MINUTE),
+      })
+
+      expect(User.provedBySignUp([locked], typed, ...clock)).toBeUndefined()
+    })
+// turystack:end
+  })
+
+// turystack:end
   describe('static helpers', () => {
 // turystack:if sign_in_password
     it('hashes a password into a salted pair that never holds the password', async () => {

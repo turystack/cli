@@ -2,6 +2,7 @@ import type { PrefixedId } from '@turystack/fields'
 import { describe, expect, it } from 'vitest'
 
 import { trackEntity, UntrackedEntityError } from '@turystack/entity'
+import { AccessForbiddenException } from '@turystack/nestjs-access'
 
 import type { Actor } from '@/support/iam.authority.js'
 import { iamExceptions } from '@/support/iam.exceptions.js'
@@ -567,9 +568,12 @@ describe('Membership', () => {
       status: 'active',
     } as const
 
-    it('refuses a platform sign-in to a person who is no operator', () => {
-      expect(() => Membership.checkIfAdmits([], 'platform')).toThrow(
-        iamExceptions.operatorRequired,
+    it.each([
+      'customer',
+      'platform',
+    ] as const)('refuses an app that serves the %s to a person with no organization of its kind', (kind) => {
+      expect(() => Membership.checkIfAdmits([], kind)).toThrow(
+        AccessForbiddenException,
       )
     })
 
@@ -584,8 +588,7 @@ describe('Membership', () => {
       ).not.toThrow()
     })
 
-    it('admits a customer sign-in with no organization yet, and a client that serves none', () => {
-      expect(() => Membership.checkIfAdmits([], 'customer')).not.toThrow()
+    it('admits a client that serves no organization', () => {
       expect(() => Membership.checkIfAdmits([], null)).not.toThrow()
     })
   })

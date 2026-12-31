@@ -13,12 +13,13 @@ import { unique } from '@turystack/utils'
 
 import { Membership } from '@/entities/membership/index.js'
 import type { Organization } from '@/entities/organization/index.js'
-import { Role, type RoleGrants } from '@/entities/role/index.js'
+import { Role, type RoleGrants, type RoleKind } from '@/entities/role/index.js'
 import type { Session } from '@/entities/session/index.js'
 
 type HeldMembership = Membership & {
   organization: Pick<Organization, 'status'> | null
   role: {
+    kind: RoleKind
     name: string
     role_id: string
     role_permissions: RoleGrants
@@ -88,6 +89,7 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
             },
             role: {
               columns: {
+                kind: true,
                 name: true,
                 role_id: true,
               },
@@ -160,6 +162,13 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
     }
   }
 
+  // Every app the person's active roles open, wherever this session acts.
+  private accessKeys(activeMemberships: readonly HeldMembership[]): string[] {
+    return activeMemberships.flatMap((membership) =>
+      membership.role ? Role.accessKeys(membership.role.kind) : [],
+    )
+  }
+
   private ownAccountKeys(activeMemberships: readonly HeldMembership[]): string[] {
     return activeMemberships
       .flatMap((membership) => describe(membership).permission_ids)
@@ -180,11 +189,7 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
     const actsForWhole = acting?.coversWholeOrganization() ?? false
     const role = acting ? describe(acting) : undefined
     const outside = here.length === 0
-// turystack:if open_sign_up
-    // An account belongs to its person, not to a role: with no organization it still opens, and founds one.
-// turystack:else
-    // An account belongs to its person, not to a role: with no organization it still opens.
-// turystack:end
+    // An account belongs to its person, not to a role: out of the session's organization it keeps its own keys.
     const ownKeys = outside
       ? [
           ...Role.ownAccountKeys('organization'),
@@ -213,9 +218,10 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
         actsForWhole && {
           organization_role: role,
         }),
-      permission_ids: actsForWhole
-        ? []
-        : unique(ownKeys),
+      permission_ids: unique([
+          ...this.accessKeys(activeMemberships),
+          ...(actsForWhole ? [] : ownKeys),
+        ]),
       ...(role &&
         workspaceId !== null && {
           workspace_role: {

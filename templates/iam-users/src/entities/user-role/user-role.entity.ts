@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 
 import { Entity, EntityOf, verdicts } from '@turystack/entity'
+import { AccessForbiddenException } from '@turystack/nestjs-access'
 
 import type { Actor } from '@/support/iam.authority.js'
 import { iamExceptions } from '@/support/iam.exceptions.js'
@@ -106,7 +107,7 @@ export class UserRole extends EntityOf(userRoleSchema) {
   // The team comes by invitation; a customer's role comes with their first sign-in.
   static checkIfJoinable(audience: RoleAudience | null): void {
     if (audience === 'platform') {
-      throw new iamExceptions.operatorRequired()
+      throw new AccessForbiddenException()
     }
   }
 // turystack:if open_sign_up

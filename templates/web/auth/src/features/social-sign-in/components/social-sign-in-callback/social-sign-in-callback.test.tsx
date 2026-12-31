@@ -268,4 +268,57 @@ describe('SocialSignInCallback', () => {
     })
     expect(onSignedIn).not.toHaveBeenCalled()
   })
+// turystack:if company && open_sign_up
+
+  it('offers an account to who has none of this app, and opens it with the same credential', async () => {
+    const user = userEvent.setup()
+
+    readSocialRedirect.mockReturnValue({
+      credential: 'id-token',
+      outcome: 'credential',
+      provider: '__REDIRECT_PROVIDER__',
+      signIn: {
+        clientId: '__PRODUCT_APP__',
+        transactionId: 'tx_1',
+      },
+    })
+    provide
+      .mockRejectedValueOnce(apiFailure(403, 'access.forbidden', 'Forbidden'))
+      .mockResolvedValueOnce({
+        account_existed: true,
+        next_action: {
+          type: 'redirect',
+          url: 'http://__PRODUCT_APP__.__PROJECT__.localhost:1356/callback?code=abc',
+        },
+      })
+
+    const { onSignedIn } = mount()
+
+    expect(await screen.findByText(messages.iam.signIn.noAccess)).toBeDefined()
+    await user.click(
+      screen.getByRole('button', {
+        name: messages.app.actions.createAccount,
+      }),
+    )
+
+    expect(
+      await screen.findByText(messages.app.accountExisted.title),
+    ).toBeDefined()
+    expect(provide.mock.lastCall?.[0].body).toMatchObject({
+      id_token: 'id-token',
+      sign_up: true,
+      transaction_id: 'tx_1',
+    })
+    expect(onSignedIn).not.toHaveBeenCalled()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: messages.app.accountExisted.continue,
+      }),
+    )
+    expect(onSignedIn).toHaveBeenCalledWith(
+      'http://__PRODUCT_APP__.__PROJECT__.localhost:1356/callback?code=abc',
+    )
+  })
+// turystack:end
 })

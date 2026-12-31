@@ -8,7 +8,7 @@ describe('backoffice permissions (e2e)', () => {
       await operator(),
       'backoffice',
       'GET',
-      'permissions?limit=200',
+      'permissions',
     ).expect(200)
     const audiences = new Set(
       listed.body.data.map(
@@ -16,6 +16,7 @@ describe('backoffice permissions (e2e)', () => {
       ),
     )
 
+    expect(listed.body.meta.total_items).toBe(listed.body.data.length)
     expect(audiences).toContain('backoffice')
 // turystack:if company
     expect(audiences).toContain('console')

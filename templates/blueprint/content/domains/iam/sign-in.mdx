@@ -104,8 +104,9 @@ Entrar passa por `user` e `session`: a pessoa prova quem é e o app recebe uma s
 |---|---|
 | Uma | A sessão abre nela. |
 | Mais de uma | A pessoa escolhe em `POST organization`. |
-| Nenhuma, no `console` | A sessão abre sem organização. |
-| Nenhuma, no `backoffice` | Recusa: `iam.operator_required`. |
+| Nenhuma do app | Recusa: `access.forbidden` (`IAM-26`). |
+
+Cada app aceita um tipo de organização: o `console`, a de clientes; o `backoffice`, a plataforma.
 {/* turystack:end */}
 {/* turystack:if !company */}
 
@@ -154,6 +155,10 @@ Na primeira vez, um e-mail que o provedor garante leva à conta que já tem esse
 {/* turystack:if open_sign_up */}
 
 Sem conta, uma nova é criada ali mesmo.
+{/* turystack:if company */}
+
+Quem já tem conta e nenhuma organização de cliente pode criar a sua: a conta continua a mesma.
+{/* turystack:end */}
 {/* turystack:else */}
 
 Sem conta, a entrada é recusada: `iam.sign_up_closed`.
@@ -185,7 +190,11 @@ O provedor não informa telefone: a pessoa completa com o dela antes de a conta 
 {/* turystack:if account_code */}
 | `IAM-24` | Cada contato tem um limite de códigos por finalidade. |
 {/* turystack:end */}
+{/* turystack:if company */}
+| `IAM-26` | Um app só abre para quem tem vínculo ativo numa organização do tipo dele. |
+{/* turystack:else */}
 | `IAM-26` | No `backoffice` só entra quem é da equipe da plataforma. |
+{/* turystack:end */}
 
 <details>
 <summary>Detalhes</summary>
@@ -202,6 +211,8 @@ O provedor não informa telefone: a pessoa completa com o dela antes de a conta 
 - Na conta que a equipe abriu, a primeira entrada prova o contato digitado.
 {/* turystack:end */}
 - O `transaction_id` abre uma entrada só.
+- O acesso a um app é calculado a cada leitura, pelo papel da pessoa. Ninguém o concede: não aparece entre as permissões de um papel.
+- Quem perde o último vínculo recebe `access.forbidden` em todas as rotas do app, e volta para a entrada.
 
 </details>
 
@@ -230,7 +241,11 @@ O provedor não informa telefone: a pessoa completa com o dela antes de a conta 
 {/* turystack:if company */}
 | Escolher uma organização fora do alcance da pessoa | `iam.out_of_scope` |
 {/* turystack:end */}
-| Entrar no `backoffice` sem ser da equipe | `iam.operator_required` |
+{/* turystack:if company */}
+| Entrar num app sem organização do tipo dele | `access.forbidden` |
+{/* turystack:else */}
+| Entrar no `backoffice` sem ser da equipe | `access.forbidden` |
+{/* turystack:end */}
 
 ## Critérios de aceite
 
@@ -240,4 +255,7 @@ O provedor não informa telefone: a pessoa completa com o dela antes de a conta 
 {/* turystack:if sign_in_code */}
 - `IAM-AC-18` — dado um código já usado, quando ele é enviado de novo, então `iam.invalid_code`.
 {/* turystack:end */}
-- `IAM-AC-19` — dada uma pessoa fora da equipe, quando ela entra no `backoffice`, então `iam.operator_required`.
+- `IAM-AC-19` — dada uma pessoa fora da equipe, quando ela entra no `backoffice`, então `access.forbidden`.
+{/* turystack:if company */}
+- `IAM-AC-27` — dada uma pessoa só da equipe, quando ela entra no `console`, então `access.forbidden`.
+{/* turystack:end */}

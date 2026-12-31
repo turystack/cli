@@ -41,4 +41,22 @@ describe('RefusalAlert', () => {
 
     expect(onSignInAgain).toHaveBeenCalledTimes(1)
   })
+// turystack:if company && open_sign_up
+
+  it('offers an account to who has no access to the app', async () => {
+    const onSignUp = vi.fn()
+
+    renderWithProviders(
+      <RefusalAlert message="No access." onSignUp={onSignUp} />,
+    )
+
+    await userEvent.setup().click(
+      screen.getByRole('button', {
+        name: messages.app.actions.createAccount,
+      }),
+    )
+
+    expect(onSignUp).toHaveBeenCalledTimes(1)
+  })
+// turystack:end
 })

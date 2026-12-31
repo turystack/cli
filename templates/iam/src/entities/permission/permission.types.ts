@@ -26,6 +26,7 @@ export type PermissionNamespace = keyof typeof PERMISSION
 
 export type AudienceAccess =
   | {
+      access: `${PermissionNamespace}:app.access`
       clients: readonly string[]
       operator?: true
       permissions: PermissionNamespace

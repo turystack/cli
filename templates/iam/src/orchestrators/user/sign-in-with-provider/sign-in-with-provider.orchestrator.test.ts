@@ -16,6 +16,7 @@ import { mockWorkspace } from '@/entities/workspace/index.js'
 import { SignInWithProviderOrchestrator } from '@/orchestrators/user/sign-in-with-provider/index.js'
 // turystack:if open_sign_up
 import type { CreateMembershipUseCase } from '@/use-cases/membership/create-membership/index.js'
+import type { ListCustomerMembershipsByUserIdUseCase } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
 import type { CreateOrganizationUseCase } from '@/use-cases/organization/create-organization/index.js'
 // turystack:end
 // turystack:if open_sign_up
@@ -34,6 +35,7 @@ import type { VerifySignUpClientUseCase } from '@/use-cases/session/verify-sign-
 import type { CreateUserSocialIdentityUseCase } from '@/use-cases/user-social-identity/create-user-social-identity/index.js'
 // turystack:end
 // turystack:if open_sign_up
+import type { ChangeUserLastSignInUseCase } from '@/use-cases/user/change-user-last-sign-in/index.js'
 import type { CreateUserUseCase } from '@/use-cases/user/create-user/index.js'
 // turystack:end
 import type {
@@ -131,6 +133,12 @@ function signInWithProvider(found: FoundSocialUser | undefined) {
   const createWorkspace = {
     execute: vi.fn().mockResolvedValue(mockWorkspace()),
   }
+  const listCustomerMembershipsByUserId = {
+    execute: vi.fn().mockResolvedValue([]),
+  }
+  const changeLastSignIn = {
+    execute: vi.fn().mockResolvedValue(found?.user),
+  }
   const createMembership = {
     execute: vi.fn().mockResolvedValue(mockMembership()),
   }
@@ -139,6 +147,7 @@ function signInWithProvider(found: FoundSocialUser | undefined) {
   return {
 // turystack:if open_sign_up
     admitSignUp,
+    changeLastSignIn,
 // turystack:if sign_up_phone_code
     consumeCode,
 // turystack:end
@@ -154,6 +163,7 @@ function signInWithProvider(found: FoundSocialUser | undefined) {
     createWorkspace,
 // turystack:end
 // turystack:if open_sign_up
+    listCustomerMembershipsByUserId,
     founder,
     getShippedRole,
     organization,
@@ -181,6 +191,8 @@ function signInWithProvider(found: FoundSocialUser | undefined) {
       createOrganization as unknown as CreateOrganizationUseCase,
       getShippedRole as unknown as GetShippedRoleUseCase,
       createWorkspace as unknown as CreateWorkspaceUseCase,
+      listCustomerMembershipsByUserId as unknown as ListCustomerMembershipsByUserIdUseCase,
+      changeLastSignIn as unknown as ChangeUserLastSignInUseCase,
       createMembership as unknown as CreateMembershipUseCase,
 // turystack:end
     ),
@@ -212,7 +224,14 @@ describe('SignInWithProviderOrchestrator', () => {
       user: ana,
     })
 
+// turystack:if open_sign_up
+    await expect(orchestrator.execute(input)).resolves.toEqual({
+      account_existed: false,
+      user: ana,
+    })
+// turystack:else
     await expect(orchestrator.execute(input)).resolves.toBe(ana)
+// turystack:end
     expect(resolveSocialUser.execute).toHaveBeenCalledWith(profile, SYSTEM)
 // turystack:if email_proof
     expect(createUserSocialIdentity.execute).not.toHaveBeenCalled()
@@ -246,7 +265,14 @@ describe('SignInWithProviderOrchestrator', () => {
       user: ana,
     })
 
+// turystack:if open_sign_up
+    await expect(orchestrator.execute(input)).resolves.toEqual({
+      account_existed: false,
+      user: ana,
+    })
+// turystack:else
     await expect(orchestrator.execute(input)).resolves.toBe(ana)
+// turystack:end
     expect(createUserSocialIdentity.execute).toHaveBeenCalledWith({
       profile,
       user_id: ana.user_id,
@@ -306,7 +332,11 @@ describe('SignInWithProviderOrchestrator', () => {
       user,
     } = signInWithProvider(undefined)
 
-    await expect(orchestrator.execute(input)).resolves.toBe(user)
+    await expect(orchestrator.execute(input)).resolves.toEqual({
+      account_existed: false,
+      organization_id: organization.organization_id,
+      user,
+    })
     expect(admitSignUp.execute).toHaveBeenCalledWith({
       transaction_id: 'transaction-1',
     })
@@ -341,6 +371,78 @@ describe('SignInWithProviderOrchestrator', () => {
       role_id: founder.role_id,
       user_id: user.user_id,
     }, SYSTEM)
+  })
+
+  it('founds an organization for an account that belongs to no customer, asked for on the sign-up', async () => {
+    const ana = mockUser()
+    const {
+      admitSignUp,
+      changeLastSignIn,
+      createMembership,
+      createOrganization,
+      listCustomerMembershipsByUserId,
+      founder,
+      organization,
+      registerUser,
+      signInWithProvider: orchestrator,
+    } = signInWithProvider({
+      linkNeeded: false,
+      user: ana,
+    })
+
+    await expect(
+      orchestrator.execute({
+        ...input,
+        sign_up: true,
+      }),
+    ).resolves.toEqual({
+      account_existed: true,
+      organization_id: organization.organization_id,
+      user: ana,
+    })
+    expect(admitSignUp.execute).toHaveBeenCalledWith({
+      transaction_id: 'transaction-1',
+    })
+    expect(registerUser.execute).not.toHaveBeenCalled()
+    expect(createOrganization.execute).toHaveBeenCalledWith({
+      name: ana.name,
+    }, SYSTEM)
+    expect(createMembership.execute).toHaveBeenCalledWith({
+      organization_id: organization.organization_id,
+      role_id: founder.role_id,
+      user_id: ana.user_id,
+    }, SYSTEM)
+    // The write that makes a repeated request wait comes before the read that finds the organization.
+    expect(changeLastSignIn.execute.mock.invocationCallOrder[0]).toBeLessThan(
+      listCustomerMembershipsByUserId.execute.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('founds nothing on the sign-up for who already belongs to a customer: a repeated request signs in', async () => {
+    const ana = mockUser()
+    const {
+      createOrganization,
+      listCustomerMembershipsByUserId,
+      signInWithProvider: orchestrator,
+    } = signInWithProvider({
+      linkNeeded: false,
+      user: ana,
+    })
+
+    listCustomerMembershipsByUserId.execute.mockResolvedValue([
+      mockMembership(),
+    ])
+
+    await expect(
+      orchestrator.execute({
+        ...input,
+        sign_up: true,
+      }),
+    ).resolves.toEqual({
+      account_existed: false,
+      user: ana,
+    })
+    expect(createOrganization.execute).not.toHaveBeenCalled()
   })
 
 // turystack:if phone_required

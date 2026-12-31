@@ -32,3 +32,12 @@ export type SignUpOrchestratorInput = VerifySignUpClientInput &
 // turystack:end
     time_zone?: User['time_zone']
   }
+
+export type SignUpOrchestratorResult = {
+// turystack:if sign_up_email_code || sign_up_phone_code
+  // The person already had an account, and it gained the organization.
+  account_existed: boolean
+// turystack:end
+  organization_id: Organization['organization_id']
+  user: User
+}

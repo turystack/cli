@@ -66,7 +66,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/nestjs-access': {
     directory: 'nestjs-access',
-    version: '1.4.1',
+    version: '1.5.1',
   },
   '@turystack/nestjs-ai': {
     directory: 'nestjs-ai',
@@ -90,7 +90,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/nestjs-database': {
     directory: 'nestjs-database',
-    version: '5.0.0',
+    version: '5.1.0',
   },
   '@turystack/nestjs-events': {
     directory: 'nestjs-events',
@@ -118,7 +118,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/nestjs-notifications': {
     directory: 'nestjs-notifications',
-    version: '1.1.1',
+    version: '1.2.0',
   },
   '@turystack/nestjs-oauth': {
     directory: 'nestjs-oauth',
@@ -171,7 +171,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/proof-mode-gates': {
     directory: 'proof-mode-gates',
-    version: '3.9.0',
+    version: '3.10.0',
   },
   '@turystack/query-dsl': {
     directory: 'query-dsl',

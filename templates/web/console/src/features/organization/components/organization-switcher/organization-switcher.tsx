@@ -2,15 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
 
 import { useDataOutcome } from '@turystack/react-hooks'
-// turystack:if company_invite_only
-import {
-  ScopeSwitcher,
-  type ScopeSwitcherGroup,
-  Typography,
-} from '@turystack/react-ui'
-// turystack:else
 import { ScopeSwitcher, type ScopeSwitcherGroup } from '@turystack/react-ui'
-// turystack:end
 
 import { everyOwnOrganizationQueryOptions } from '@/support/every-row/every-row'
 
@@ -18,9 +10,6 @@ import { useGetProfile } from '@/~sdk/profile/get-profile'
 import { usePermissionReason } from '__SCOPE__/web-ui'
 import type { OwnOrganization } from '@/~sdk/types/own-organization'
 import type { Profile } from '@/~sdk/types/profile'
-// turystack:if !company_invite_only
-import { OrganizationFounding } from '@/features/organization/components/organization-founding/organization-founding'
-// turystack:end
 import type { OrganizationSwitcherOption } from '@/features/organization/components/organization-switcher/organization-switcher.types'
 import { useOrganizationSessionSwitch } from '@/features/organization/hooks/use-organization-session-switch/use-organization-session-switch'
 // turystack:if workspaces
@@ -125,11 +114,7 @@ export function switcherGroups(
   // turystack:end
 }
 
-// turystack:if !company_invite_only
-// Something to switch to, or an organization to found for who has none.
-// turystack:else
-// Something to switch to, or how to enter an organization for who has none.
-// turystack:end
+// Something to switch to, or another organization for who lost the one of the session.
 export function switcherShown(
   profile: Profile,
   organizations: OwnOrganization[],
@@ -195,15 +180,7 @@ export function OrganizationSwitcher() {
   const alone = profile.organization === null && organizations.length === 0
 
   if (alone) {
-    // turystack:if company_invite_only
-    return owned.status === 'empty' ? (
-      <Typography size="sm" variant="muted">
-        {t('byInvitation')}
-      </Typography>
-    ) : null
-    // turystack:else
-    return owned.status === 'empty' ? <OrganizationFounding /> : null
-    // turystack:end
+    return null
   }
 
   function handleChange(_value: string, option: OrganizationSwitcherOption) {

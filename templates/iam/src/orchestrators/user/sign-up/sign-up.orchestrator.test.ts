@@ -15,7 +15,13 @@ import { GetShippedRoleUseCase } from '@/use-cases/role/get-shipped-role/index.j
 import { ConsumeOtpUseCase } from '@/use-cases/otp/consume-otp/index.js'
 // turystack:end
 import { VerifySignUpClientUseCase } from '@/use-cases/session/verify-sign-up-client/index.js'
+// turystack:if sign_up_email_code || sign_up_phone_code
+import { ChangeUserLastSignInUseCase } from '@/use-cases/user/change-user-last-sign-in/index.js'
+// turystack:end
 import { CreateUserUseCase } from '@/use-cases/user/create-user/index.js'
+// turystack:if sign_up_email_code || sign_up_phone_code
+import { VerifySignUpUserUseCase } from '@/use-cases/user/verify-sign-up-user/index.js'
+// turystack:end
 import { CreateWorkspaceUseCase } from '@/use-cases/workspace/create-workspace/index.js'
 import { ContextModule } from '@turystack/nestjs-context'
 import { OAuthService } from '@turystack/nestjs-oauth'
@@ -79,6 +85,12 @@ function signUp() {
       user_id: null,
     }),
   }
+  const verifySignUpUser = {
+    execute: vi.fn().mockResolvedValue(undefined),
+  }
+  const changeLastSignIn = {
+    execute: vi.fn().mockResolvedValue(user),
+  }
 // turystack:end
   const registerUser = {
     execute: vi.fn().mockResolvedValue(user),
@@ -99,7 +111,9 @@ function signUp() {
   return {
     admitSignUp,
 // turystack:if sign_up_email_code || sign_up_phone_code
+    changeLastSignIn,
     consumeCode,
+    verifySignUpUser,
 // turystack:end
     createMembership,
     createOrganization,
@@ -112,6 +126,8 @@ function signUp() {
       admitSignUp as unknown as VerifySignUpClientUseCase,
 // turystack:if sign_up_email_code || sign_up_phone_code
       consumeCode as unknown as ConsumeOtpUseCase,
+      verifySignUpUser as unknown as VerifySignUpUserUseCase,
+      changeLastSignIn as unknown as ChangeUserLastSignInUseCase,
 // turystack:end
       registerUser as unknown as CreateUserUseCase,
       createOrganization as unknown as CreateOrganizationUseCase,
@@ -155,7 +171,13 @@ describe('SignUpOrchestrator', () => {
       user,
     } = signUp()
 
-    await expect(orchestrator.execute(ana)).resolves.toBe(user)
+    await expect(orchestrator.execute(ana)).resolves.toEqual({
+// turystack:if sign_up_email_code || sign_up_phone_code
+      account_existed: false,
+// turystack:end
+      organization_id: organization.organization_id,
+      user,
+    })
     expect(admitSignUp.execute).toHaveBeenCalledWith({
       transaction_id: 'transaction-1',
     })
@@ -232,6 +254,55 @@ describe('SignUpOrchestrator', () => {
     expect(registerUser.execute).not.toHaveBeenCalled()
   })
 
+  it('asks whose contact it is only after the codes were proved', async () => {
+    const { consumeCode, verifySignUpUser, signUp: orchestrator } = signUp()
+
+    consumeCode.execute.mockRejectedValue(new iamExceptions.verificationFailed())
+
+    await expect(orchestrator.execute(ana)).rejects.toThrow(
+      iamExceptions.verificationFailed,
+    )
+    expect(verifySignUpUser.execute).not.toHaveBeenCalled()
+  })
+
+  it('gives who already has an account another organization, and changes nothing of the account', async () => {
+    const {
+      changeLastSignIn,
+      createMembership,
+      createOrganization,
+      verifySignUpUser,
+      founder,
+      organization,
+      registerUser,
+      signUp: orchestrator,
+      user,
+    } = signUp()
+
+    verifySignUpUser.execute.mockResolvedValue(user)
+
+    await expect(orchestrator.execute(ana)).resolves.toEqual({
+      account_existed: true,
+      organization_id: organization.organization_id,
+      user,
+    })
+    expect(verifySignUpUser.execute).toHaveBeenCalledWith(
+      mockUserContacts('ana@acme.test'),
+      SYSTEM,
+    )
+    expect(changeLastSignIn.execute).toHaveBeenCalledWith({
+      user_id: user.user_id,
+    }, SYSTEM)
+    expect(registerUser.execute).not.toHaveBeenCalled()
+    expect(createOrganization.execute).toHaveBeenCalledWith({
+      name: 'Acme Viagens',
+    }, SYSTEM)
+    expect(createMembership.execute).toHaveBeenCalledWith({
+      organization_id: organization.organization_id,
+      role_id: founder.role_id,
+      user_id: user.user_id,
+    }, SYSTEM)
+  })
+
 // turystack:end
   it('founds nothing when the contact is taken', async () => {
     const {
@@ -292,6 +363,8 @@ describe('SignUpOrchestrator, on the database', () => {
       SeedIam,
       SignUpOrchestrator,
 // turystack:if sign_up_email_code || sign_up_phone_code
+      ChangeUserLastSignInUseCase,
+      VerifySignUpUserUseCase,
       {
         provide: ConsumeOtpUseCase,
         useValue: {
@@ -320,7 +393,7 @@ describe('SignUpOrchestrator, on the database', () => {
   })
 
   databaseTest('founds the organization with its default workspace and the person as its owner', async () => {
-    const user = await signUp.execute(ana)
+    const { user } = await signUp.execute(ana)
     const memberships = await database.get(ListMembershipsUseCase).execute({
       query: FIRST_PAGE,
       user_id: user.user_id,
@@ -390,6 +463,102 @@ describe('SignUpOrchestrator, on the database', () => {
     expect(users).toEqual([])
   })
 
+// turystack:if sign_up_email_code || sign_up_phone_code
+  databaseTest('gives who already has an account a second organization, keeping the name, the contacts and the credentials', async () => {
+    const first = await signUp.execute(ana)
+// turystack:if sign_in_password
+    const before = await database.repository('iam_user').findById(first.user.user_id, SYSTEM)
+// turystack:end
+    const second = await signUp.execute({
+      ...ana,
+// turystack:if email_required
+      email: 'ANA@acme.test',
+// turystack:end
+      name: 'Another Name',
+      organization_name: 'Outra',
+// turystack:if sign_in_password
+      password: 'An0therSecret!23',
+// turystack:end
+    })
+    const stored = await database.repository('iam_user').findMany(SYSTEM)
+    const memberships = await database.repository('iam_membership').findMany({ ...SYSTEM,
+      where: (fields, { eq }) => eq(fields.user_id, first.user.user_id),
+    })
+
+    expect(second).toMatchObject({
+      account_existed: true,
+      user: {
+        ...mockUserContacts('ana@acme.test'),
+        name: 'Ana Ribeiro',
+        user_id: first.user.user_id,
+      },
+    })
+    expect(stored).toHaveLength(1)
+// turystack:if sign_in_password
+    expect(stored[0]?.password_hash).toBe(before?.password_hash)
+// turystack:end
+    expect(memberships.map((membership) => membership.organization_id).sort()).toEqual(
+      [
+        first.organization_id,
+        second.organization_id,
+      ].sort(),
+    )
+  })
+
+// turystack:if email_required && phone_required
+  databaseTest('refuses contacts that belong to two people, and founds nothing', async () => {
+    await signUp.execute(ana)
+    await signUp.execute({
+      ...ana,
+      ...mockSignUpContacts('bia@acme.test'),
+    })
+// turystack:if sign_up_phone_code && email_verification
+    // The address counts once its owner proved it.
+    await database.repository('iam_user').updateMany({ ...SYSTEM,
+      data: {
+        email_verified_at: new Date('2026-09-02T10:00:00.000Z'),
+      },
+      where: (fields, { isNull }) => isNull(fields.email_verified_at),
+    })
+// turystack:end
+
+    await expect(
+      signUp.execute({
+        ...ana,
+        phone: mockUserContacts('bia@acme.test').phone,
+      }),
+    ).rejects.toThrow(iamExceptions.alreadyRegistered)
+
+    const memberships = await database.repository('iam_membership').findMany(SYSTEM)
+
+    expect(memberships).toHaveLength(2)
+  })
+
+// turystack:end
+// turystack:if sign_in_password
+  databaseTest('refuses an account whose sign-in is locked', async () => {
+    const { user } = await signUp.execute(ana)
+
+    await database.repository('iam_user').updateById(user.user_id, {
+      sign_in_unlocks_at: new Date('2100-01-01T00:00:00.000Z'),
+    }, SYSTEM)
+
+    await expect(signUp.execute(ana)).rejects.toThrow(
+      iamExceptions.alreadyRegistered,
+    )
+  })
+
+// turystack:end
+  databaseTest('refuses the contact of a removed account', async () => {
+    const { user } = await signUp.execute(ana)
+
+    await database.repository('iam_user').softDeleteById(user.user_id, SYSTEM)
+
+    await expect(signUp.execute(ana)).rejects.toThrow(
+      iamExceptions.alreadyRegistered,
+    )
+  })
+// turystack:else
   databaseTest('refuses a contact that already has an account, and founds nothing', async () => {
     await signUp.execute(ana)
 
@@ -403,9 +572,10 @@ describe('SignUpOrchestrator, on the database', () => {
       }),
     ).rejects.toThrow(iamExceptions.alreadyRegistered)
   })
+// turystack:end
 
   databaseTest('reads the profile, the organizations and the access profile of the founder in one statement each', async () => {
-    const user = await signUp.execute(ana)
+    const { user } = await signUp.execute(ana)
     const [membership] = (
       await database.get(ListMembershipsUseCase).execute({
         query: FIRST_PAGE,

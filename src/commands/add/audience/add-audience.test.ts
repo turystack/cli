@@ -852,7 +852,7 @@ describe('runAddAudience', () => {
     const catalogue = await readFile(resolve(root, CATALOGUE), 'utf8')
 
     expect(catalogue).toContain(
-      `  partner: {\n    clients: [\n      'partner',\n    ],\n    permissions: 'partner',\n  },\n${AUDIENCE_ACCESS_MARKER}`,
+      `  partner: {\n    access: 'partner:app.access',\n    clients: [\n      'partner',\n    ],\n    permissions: 'partner',\n  },\n${AUDIENCE_ACCESS_MARKER}`,
     )
   }, 60_000)
 
@@ -890,7 +890,7 @@ describe('runAddAudience', () => {
 
     await add(root, 'management', 'console')
 
-    const access = `  management: {\n    clients: [\n      'management',\n    ],\n    permissions: 'console',\n  },\n`
+    const access = `  management: {\n    access: 'console:app.access',\n    clients: [\n      'management',\n    ],\n    permissions: 'console',\n  },\n`
 
     expect(
       (await readFile(resolve(root, CATALOGUE), 'utf8')).replace(access, ''),
@@ -1232,7 +1232,7 @@ describe('who uses the app', () => {
     })
 
     expect(await read(CATALOGUE)).toMatch(
-      /helpdesk: \{\s+clients: \[\s+'helpdesk',\s+\],\s+operator: true,\s+permissions: 'backoffice',/u,
+      /helpdesk: \{\s+access: 'backoffice:app\.access',\s+clients: \[\s+'helpdesk',\s+\],\s+operator: true,\s+permissions: 'backoffice',/u,
     )
     expect(await read(`${OAUTH}/clients.constants.ts`)).toMatch(
       /helpdesk: \{\s+callbackPath: '\/callback',\s+organizationKind: 'platform',\s+scopes: \[\],\s+signInLayout: 'centered',/u,

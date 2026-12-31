@@ -56,7 +56,6 @@ import { createRoleSchema } from '@/~sdk/role/create-role.schema'
 import { updateRole } from '@/~sdk/role/update-role'
 import { OrganizationSelect } from '@/features/platform/components/organization-select/organization-select'
 import type { RoleFormProps } from '@/features/platform/components/role-form/role-form.types'
-import { PERMISSION_CATALOGUE_PAGE } from '@/features/platform/support/platform/platform.constants'
 import { PERMISSION_AUDIENCE_OF } from '@/features/platform/support/roles/roles.constants'
 
 const EXCLUSIVE = 'organization'
@@ -125,7 +124,7 @@ export function RoleForm(properties: RoleFormProps) {
   const read = usePermissionReason([
     'backoffice:role.read',
   ])
-  const query = useListPermissions(PERMISSION_CATALOGUE_PAGE, {
+  const query = useListPermissions(undefined, {
     enabled: read.enabled,
   })
   const permissions = permittedOutcomeOf(

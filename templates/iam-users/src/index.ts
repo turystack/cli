@@ -1,7 +1,7 @@
 export type { Actor, RequestProfile } from '@/support/iam.authority.js'
 export { actorOf } from '@/support/iam.authority.js'
 export type { IamExceptionCode } from '@/support/iam.exceptions.js'
-export { iamExceptions } from '@/support/iam.exceptions.js'
+export { accessExceptions, iamExceptions } from '@/support/iam.exceptions.js'
 export { IamNotificationRecipients } from '@/notifications/iam.notification-recipients.js'
 export {
   iamNotificationProviders,
@@ -36,7 +36,7 @@ export {
   AUDIENCE_ACCESS,
   permissionAudienceSchema,
   PERMISSION,
-  PERMISSION_CATALOGUE_PAGE_MAX,
+  PERMISSION_CATALOGUE_SIZE,
   PERMISSION_GROUPS,
   PERMISSION_KEYS,
   PERMISSIONS,

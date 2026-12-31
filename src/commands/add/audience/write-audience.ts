@@ -767,7 +767,7 @@ export async function planAudience(
       await insertBefore(
         catalogue,
         AUDIENCE_ACCESS_MARKER,
-        `  ${key}: {\n    clients: [\n${clients
+        `  ${key}: {\n    access: '${namespace}:app.access',\n    clients: [\n${clients
           .map((client) => `      '${client}',\n`)
           .join(
             '',

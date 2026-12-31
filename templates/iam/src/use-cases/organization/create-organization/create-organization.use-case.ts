@@ -42,19 +42,19 @@ export class CreateOrganizationUseCase {
 
   private async freeSlugOf(name: string, options: CreateOrganizationOptions): Promise<string> {
     const candidates = Organization.slugCandidates(name)
+    const holders = await this.organizationRepository.findMany({ reader: options.reader,
+      columns: {
+        slug: true,
+      },
+      where: (fields, { inArray }) => inArray(fields.slug, candidates),
+      withDeleted: true,
+    })
+    const slugsTaken = new Set(holders.map((holder) => holder.slug))
 
-    for (const candidate of candidates) {
-      const slugTaken = await this.organizationRepository.exists({ reader: options.reader,
-        where: (fields, { eq }) => eq(fields.slug, candidate),
-        withDeleted: true,
-      })
-
-      if (!slugTaken) {
-        return candidate
-      }
-    }
-
-    return `${Organization.slugify(name)}-${this.clockService.timestamp()}`
+    return (
+      candidates.find((candidate) => !slugsTaken.has(candidate)) ??
+      `${Organization.slugify(name)}-${this.clockService.timestamp()}`
+    )
   }
 
   // The unique index answers a slug taken since it was read, never a read before the write.

@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 
 import { Entity, EntityOf, verdicts } from '@turystack/entity'
+import { AccessForbiddenException } from '@turystack/nestjs-access'
 
 import type { Actor } from '@/support/iam.authority.js'
 import { iamExceptions } from '@/support/iam.exceptions.js'
@@ -201,10 +202,8 @@ export class Membership extends EntityOf(membershipSchema) {
     scopes: readonly unknown[],
     kind: OrganizationKind | null,
   ): void {
-    const operatorsOnly = kind === 'platform'
-
-    if (operatorsOnly && scopes.length === 0) {
-      throw new iamExceptions.operatorRequired()
+    if (kind !== null && scopes.length === 0) {
+      throw new AccessForbiddenException()
     }
   }
 }

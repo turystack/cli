@@ -8,9 +8,13 @@ import { iamExceptions } from '@/support/iam.exceptions.js'
 
 import {
   ALWAYS_GRANTED_KEYS,
+  AUDIENCE_ACCESS,
   PERMISSIONS,
 } from '@/entities/permission/permission.constants.js'
-import type { PermissionKey } from '@/entities/permission/permission.types.js'
+import type {
+  AudienceAccess,
+  PermissionKey,
+} from '@/entities/permission/permission.types.js'
 import {
   PLATFORM_PERMISSION_KEYS,
   ROLE_KEY_LENGTH,
@@ -191,6 +195,23 @@ export class Role extends EntityOf(roleSchema) {
 
       return serves && ownAccount
     }).map(({ key }) => key)
+  }
+
+  // The apps a role of each audience opens: worked out when a profile is read, never granted, stored or listed.
+  static accessKeys(audience: RoleAudience): string[] {
+    const audiences: AudienceAccess[] = Object.values(AUDIENCE_ACCESS)
+    const platformRole = audience === 'platform'
+
+    return audiences.flatMap((served) => {
+      const opened =
+        !('public' in served) && (served.operator ?? false) === platformRole
+
+      return opened
+        ? [
+            served.access,
+          ]
+        : []
+    })
   }
 
   // What a role the team writes is granted: the keys asked, and the account keys every one holds.

@@ -3,10 +3,9 @@ import { useDataOutcome } from '@turystack/react-hooks'
 import { chosenKeysOf } from '__SCOPE__/web-ui'
 import { useListPermissions } from '@/~sdk/permission/list-permissions'
 import type { PlatformRole as Role } from '@/~sdk/types/platform-role'
-import { PERMISSION_CATALOGUE_PAGE } from '@/features/platform/support/platform/platform.constants'
 
 export function usePermissionCatalogue() {
-  const query = useListPermissions(PERMISSION_CATALOGUE_PAGE)
+  const query = useListPermissions()
   const catalogue = useDataOutcome({
     query,
     select: (page) => page.data,

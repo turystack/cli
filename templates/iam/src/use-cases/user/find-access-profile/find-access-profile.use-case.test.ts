@@ -4,7 +4,7 @@ import type { PrefixedId } from '@turystack/fields'
 import { describe, expect, it, vi } from 'vitest'
 import { fixedClock } from '@turystack/nestjs-context/testing'
 import { fakeRepository, readQuery } from '@turystack/nestjs-database/testing'
-import { Role } from '@/entities/role/index.js'
+import { Role, type RoleKind } from '@/entities/role/index.js'
 import { mockMembership } from '@/entities/membership/index.js'
 import { mockSession } from '@/entities/session/index.js'
 import { mockUser, mockUserContacts, type User } from '@/entities/user/index.js'
@@ -43,10 +43,18 @@ const OTHER_ORGANIZATION_ID: PrefixedId<'org'> = 'org_00UTbS6uO030GzsnP45TGzr5'
 const WORKSPACE_ID: PrefixedId<'wks'> = 'wks_00UTbSMpU02srEHfnQGZV8ds'
 const SESSION_ID: PrefixedId<'ses'> = 'ses_00UTbTz3Q02vbMIZo4Vbukdc'
 
-function role(name: string, keys: string[]) {
+const BACKOFFICE_ACCESS = 'backoffice:app.access'
+const CONSOLE_ACCESS = 'console:app.access'
+
+function role(
+  name: string,
+  keys: string[],
+  kind: RoleKind = 'environment',
+) {
   const roleId: PrefixedId<'rol'> = `rol_${name.padEnd(24, '0')}`
 
   return {
+    kind,
     name,
     role_id: roleId,
     role_permissions: keys.map((key) => ({
@@ -117,7 +125,7 @@ describe('FindAccessProfileUseCase', () => {
     await expect(resolver.resolveProfile(USER_ID)).resolves.toBeNull()
   })
 
-  it('closes a suspended organization to a session already open in it', async () => {
+  it('closes a suspended organization, and the app it opened, to a session already open in it', async () => {
     const { resolveProfile: resolver } = resolveProfile(
       personWith(
         [
@@ -137,6 +145,61 @@ describe('FindAccessProfileUseCase', () => {
 
     expect(profile?.organization_id).toBeNull()
     expect(profile?.organization_role).toBeUndefined()
+    expect(profile?.permission_ids).not.toContain(CONSOLE_ACCESS)
+  })
+
+  it.each([
+    [
+      'only the backoffice to who is on the platform’s team alone',
+      [
+        'platform',
+      ],
+      [
+        BACKOFFICE_ACCESS,
+      ],
+    ],
+    [
+      'only the console to who belongs to customers alone',
+      [
+        'environment',
+        'organization',
+      ],
+      [
+        CONSOLE_ACCESS,
+      ],
+    ],
+    [
+      'both apps to who holds a role of each kind',
+      [
+        'platform',
+        'environment',
+      ],
+      [
+        BACKOFFICE_ACCESS,
+        CONSOLE_ACCESS,
+      ],
+    ],
+    [
+      'no app to who belongs to no organization',
+      [],
+      [],
+    ],
+  ] as const)('opens %s', async (_case, kinds, opened) => {
+    const { resolveProfile: resolver } = resolveProfile(
+      personWith(
+        kinds.map((kind) =>
+          Object.assign(mockMembership(), {
+            role: role('Any', [], kind),
+          }),
+        ),
+      ),
+    )
+
+    const profile = await resolver.resolveProfile(USER_ID)
+
+    expect(
+      profile?.permission_ids?.filter((key) => key.endsWith(':app.access')),
+    ).toEqual(opened)
   })
 
   it('scopes a token with no session to the organization-wide membership, its role and no key of its own', async () => {
@@ -158,7 +221,9 @@ describe('FindAccessProfileUseCase', () => {
         ],
         role_id: organizationWide.role_id,
       },
-      permission_ids: [],
+      permission_ids: [
+        CONSOLE_ACCESS,
+      ],
       user_id: USER_ID,
       workspace_id: null,
     })
@@ -195,6 +260,7 @@ describe('FindAccessProfileUseCase', () => {
     expect(profile).toEqual({
       organization_id: ORGANIZATION_ID,
       permission_ids: [
+        CONSOLE_ACCESS,
         'console:profile.read',
         'console:profile.update',
       ],
@@ -228,6 +294,7 @@ describe('FindAccessProfileUseCase', () => {
     expect(profile).toEqual({
       organization_id: ORGANIZATION_ID,
       permission_ids: [
+        CONSOLE_ACCESS,
         'console:profile.read',
         'console:profile.update',
       ],
@@ -311,6 +378,7 @@ describe('FindAccessProfileUseCase', () => {
       client: session.client,
       organization_id: ORGANIZATION_ID,
       permission_ids: [
+        CONSOLE_ACCESS,
         'console:profile.read',
         'console:profile.update',
       ],
@@ -370,7 +438,9 @@ describe('FindAccessProfileUseCase', () => {
       client: mockSession().client,
       organization_id: ORGANIZATION_ID,
       organization_role: held,
-      permission_ids: [],
+      permission_ids: [
+        CONSOLE_ACCESS,
+      ],
       session_id: SESSION_ID,
       user_id: USER_ID,
       workspace_id: WORKSPACE_ID,
@@ -409,7 +479,7 @@ describe('FindAccessProfileUseCase', () => {
     expect(profile).not.toHaveProperty('workspace_role')
   })
 
-  it('gives who lost the organization of the session no organization, and only the keys of their own account', async () => {
+  it('gives who lost the organization of the session no organization, the app their other one opens and the keys of their own account', async () => {
     const { resolveProfile: resolver } = resolveProfile(
       personWith(
         [
@@ -433,7 +503,10 @@ describe('FindAccessProfileUseCase', () => {
     ).resolves.toEqual({
       client: mockSession().client,
       organization_id: null,
-      permission_ids: Role.ownAccountKeys('organization'),
+      permission_ids: [
+        CONSOLE_ACCESS,
+        ...Role.ownAccountKeys('organization'),
+      ],
       session_id: SESSION_ID,
       user_id: USER_ID,
       workspace_id: null,
@@ -600,13 +673,12 @@ describe('FindAccessProfileUseCase, on the database', () => {
     expect(profile?.organization_role?.permission_ids).toContain(
       'console:member.invite',
     )
+    expect(profile?.permission_ids).toEqual([
+      CONSOLE_ACCESS,
+    ])
   })
 
-// turystack:if open_sign_up
-  databaseTest('leaves who lost their only organization with their account, able to found another', async () => {
-// turystack:else
-  databaseTest('leaves who lost their only organization with their account', async () => {
-// turystack:end
+  databaseTest('closes every app to who lost their only organization', async () => {
     const session = await openSession()
     const [held] = await database.repository('iam_membership').findMany({ ...SYSTEM,
       where: (fields, { eq }) => eq(fields.user_id, ana.user_id),

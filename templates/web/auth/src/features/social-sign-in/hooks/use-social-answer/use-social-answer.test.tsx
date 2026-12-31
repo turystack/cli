@@ -81,4 +81,35 @@ describe('useSocialAnswer', () => {
     expect(signIn).not.toHaveBeenCalled()
     expect(onSignedIn).toHaveBeenCalledWith(CALLBACK)
   })
+// turystack:if company && open_sign_up
+
+  it('says the account already existed when the sign-up founded an organization for it', async () => {
+    signIn.mockResolvedValue({
+      ...NEXT,
+      account_existed: true,
+    })
+
+    const onAccountExisted = vi.fn()
+    const onSignedIn = vi.fn()
+    const { result } = renderHookWithProviders(() =>
+      useSocialAnswer(onSignedIn, onAccountExisted),
+    )
+
+    await act(() =>
+      result.current({
+        clientId: '__PRODUCT_APP__',
+        id_token: 'credential',
+        provider: '__SOCIAL_PROVIDER__',
+        signUp: true,
+        transactionId: 'tx_1',
+      }),
+    )
+
+    expect(signIn.mock.lastCall?.[0].body).toMatchObject({
+      sign_up: true,
+    })
+    expect(onAccountExisted).toHaveBeenCalledWith(CALLBACK)
+    expect(onSignedIn).not.toHaveBeenCalled()
+  })
+// turystack:end
 })

@@ -11,7 +11,7 @@ import {
 
 import {
   ALWAYS_GRANTED_KEYS,
-  PERMISSION_CATALOGUE_PAGE_MAX,
+  PERMISSION_CATALOGUE_SIZE,
   permissionEntrySchema,
   permissionSchema,
 } from '__SCOPE__/iam'
@@ -19,7 +19,8 @@ import { DESIGN_PERMISSIONS } from '@/controllers/console/iam/profile/profile.co
 
 export const permissionListQuery = QuerySchema({
   pagination: PaginationSchema({
-    maxLimit: PERMISSION_CATALOGUE_PAGE_MAX,
+    defaultLimit: PERMISSION_CATALOGUE_SIZE,
+    maxLimit: PERMISSION_CATALOGUE_SIZE,
   }),
   search: SearchSchema({
     fields: [
@@ -76,7 +77,7 @@ export const permissionConsoleRoutes = [
       default: {
         data: CATALOGUE,
         meta: {
-          limit: 20,
+          limit: PERMISSION_CATALOGUE_SIZE,
           mode: 'page' as const,
           page: 1,
           total_items: CATALOGUE.length,

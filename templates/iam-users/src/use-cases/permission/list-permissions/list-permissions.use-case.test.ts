@@ -7,7 +7,7 @@ import { type DatabaseCase, withDatabase } from '@turystack/nestjs-testing/datab
 import { databaseRelations, databaseSchema } from '__SCOPE__/database'
 import { iamTables } from '@/database.tables.js'
 import {
-  PERMISSION_CATALOGUE_PAGE_MAX,
+  PERMISSION_CATALOGUE_SIZE,
   type PermissionListQuery,
   PERMISSIONS,
 } from '@/entities/permission/index.js'
@@ -20,7 +20,7 @@ const SYSTEM = {
 
 const WHOLE: PermissionListQuery = {
   pagination: {
-    limit: PERMISSION_CATALOGUE_PAGE_MAX,
+    limit: PERMISSION_CATALOGUE_SIZE,
     mode: 'page',
     page: 1,
   },

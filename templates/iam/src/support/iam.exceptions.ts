@@ -2,9 +2,9 @@ import {
   createExceptions,
   type InferCreateExceptions,
 } from '@turystack/exceptions'
-import type {
+import {
   AccessForbiddenException,
-  AccessUnauthorizedException,
+  type AccessUnauthorizedException,
 } from '@turystack/nestjs-access'
 
 /** The codes this domain answers with, each under the `iam.` prefix. */
@@ -72,7 +72,6 @@ export const iamExceptions = createExceptions((exceptions) =>
       'membership_suspended',
       'out_of_scope',
       'backoffice_role_outside_platform',
-      'operator_required',
       'organization_outside_client',
 // turystack:if open_sign_up || sign_in_social
       'sign_up_closed',
@@ -110,6 +109,11 @@ export const iamExceptions = createExceptions((exceptions) =>
     ],
   }),
 )
+
+/** The standard refusals of @turystack/nestjs-access a route of this domain answers on its own. */
+export const accessExceptions = {
+  forbidden: AccessForbiddenException,
+}
 
 export type IamExceptionCode =
   | InferCreateExceptions<typeof iamExceptions>

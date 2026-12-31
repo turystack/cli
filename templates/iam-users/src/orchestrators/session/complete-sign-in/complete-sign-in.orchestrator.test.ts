@@ -1,9 +1,8 @@
 import type { PrefixedId } from '@turystack/fields'
 import { describe, expect, it, vi } from 'vitest'
 
+import { AccessForbiddenException } from '@turystack/nestjs-access'
 import { systemReader } from '@turystack/nestjs-context'
-
-import { iamExceptions } from '@/support/iam.exceptions.js'
 
 import { CUSTOMER_ROLE_KEY, mockRole, type RoleAudience } from '@/entities/role/index.js'
 import { mockUserRole, type UserRole } from '@/entities/user-role/index.js'
@@ -125,7 +124,7 @@ describe('CompleteSignInOrchestrator', () => {
     } = completeSignIn('platform')
 
     await expect(complete.execute(input)).rejects.toThrow(
-      iamExceptions.operatorRequired,
+      AccessForbiddenException,
     )
     expect(createUserRole.execute).not.toHaveBeenCalled()
     expect(completeAuthorization.execute).not.toHaveBeenCalled()

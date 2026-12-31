@@ -6,8 +6,7 @@ import { systemReader } from '@turystack/nestjs-context'
 import { Transactional } from '@turystack/nestjs-database'
 
 import { FOUNDER_ROLE_KEY } from '@/entities/role/index.js'
-import type { User } from '@/entities/user/index.js'
-import type { SignUpOrchestratorInput } from '@/orchestrators/user/sign-up/sign-up.types.js'
+import type { SignUpOrchestratorInput, SignUpOrchestratorResult } from '@/orchestrators/user/sign-up/sign-up.types.js'
 import { CreateMembershipUseCase } from '@/use-cases/membership/create-membership/index.js'
 import { CreateOrganizationUseCase } from '@/use-cases/organization/create-organization/index.js'
 // turystack:if sign_up_email_code || sign_up_phone_code
@@ -15,7 +14,13 @@ import { ConsumeOtpUseCase } from '@/use-cases/otp/consume-otp/index.js'
 // turystack:end
 import { GetShippedRoleUseCase } from '@/use-cases/role/get-shipped-role/index.js'
 import { VerifySignUpClientUseCase } from '@/use-cases/session/verify-sign-up-client/index.js'
+// turystack:if sign_up_email_code || sign_up_phone_code
+import { ChangeUserLastSignInUseCase } from '@/use-cases/user/change-user-last-sign-in/index.js'
+// turystack:end
 import { CreateUserUseCase } from '@/use-cases/user/create-user/index.js'
+// turystack:if sign_up_email_code || sign_up_phone_code
+import { VerifySignUpUserUseCase } from '@/use-cases/user/verify-sign-up-user/index.js'
+// turystack:end
 // turystack:if workspaces
 import { CreateWorkspaceUseCase } from '@/use-cases/workspace/create-workspace/index.js'
 // turystack:end
@@ -28,6 +33,10 @@ export class SignUpOrchestrator {
 // turystack:if sign_up_email_code || sign_up_phone_code
     @Inject(ConsumeOtpUseCase)
     private readonly consumeOtpUseCase: ConsumeOtpUseCase,
+    @Inject(VerifySignUpUserUseCase)
+    private readonly verifySignUpUserUseCase: VerifySignUpUserUseCase,
+    @Inject(ChangeUserLastSignInUseCase)
+    private readonly changeUserLastSignInUseCase: ChangeUserLastSignInUseCase,
 // turystack:end
     @Inject(CreateUserUseCase)
     private readonly createUserUseCase: CreateUserUseCase,
@@ -44,7 +53,7 @@ export class SignUpOrchestrator {
   ) {}
 
   @Transactional()
-  async execute(input: SignUpOrchestratorInput): Promise<User> {
+  async execute(input: SignUpOrchestratorInput): Promise<SignUpOrchestratorResult> {
     // Nobody is signed in yet: the system reads, and the credential is what proves who asks.
     const reader = systemReader()
 
@@ -68,8 +77,23 @@ export class SignUpOrchestrator {
 // turystack:end
 // turystack:if sign_up_email_code || sign_up_phone_code
 
+    const account = await this.verifySignUpUserUseCase.execute({
+// turystack:if email_required
+      email: input.email,
 // turystack:end
-    const userCreated = await this.createUserUseCase.execute({
+// turystack:if phone_required
+      phone: input.phone,
+// turystack:end
+    }, { reader })
+    // An account that exists keeps its own name, contacts and credentials: it only gains the organization.
+    const user = account
+      ? await this.changeUserLastSignInUseCase.execute({
+          user_id: account.user_id,
+        }, { reader })
+      : await this.createUserUseCase.execute({
+// turystack:else
+    const user = await this.createUserUseCase.execute({
+// turystack:end
 // turystack:if email_required
       email: input.email,
 // turystack:end
@@ -103,9 +127,15 @@ export class SignUpOrchestrator {
     await this.createMembershipUseCase.execute({
       organization_id: organizationCreated.organization_id,
       role_id: founder.role_id,
-      user_id: userCreated.user_id,
+      user_id: user.user_id,
     }, { reader })
 
-    return userCreated
+    return {
+// turystack:if sign_up_email_code || sign_up_phone_code
+      account_existed: account !== undefined,
+// turystack:end
+      organization_id: organizationCreated.organization_id,
+      user,
+    }
   }
 }

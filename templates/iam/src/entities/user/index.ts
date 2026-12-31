@@ -41,6 +41,9 @@ export type {
 // turystack:if sign_in_password
   Password,
 // turystack:end
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+  SignUpContacts,
+// turystack:end
   UserListQuery,
 } from '@/entities/user/user.types.js'
 export {

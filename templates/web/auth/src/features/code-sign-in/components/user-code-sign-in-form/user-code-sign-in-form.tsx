@@ -19,7 +19,7 @@ import {
 // turystack:if !sign_in_password
 import { brand } from '__SCOPE__/brand'
 // turystack:end
-// turystack:if !sign_in_password && sign_up_form
+// turystack:if !sign_in_password && sign_up_form || company && sign_up_form
 import { opensSignUp } from '__SCOPE__/oauth-clients'
 // turystack:end
 import { useSendCode } from '@/~sdk/session/send-code'
@@ -66,14 +66,14 @@ export function UserCodeSignInForm({
 // turystack:if sign_in_password
   onUsePassword,
 // turystack:end
-// turystack:if !sign_in_password && sign_up_form
+// turystack:if !sign_in_password && sign_up_form || company && sign_up_form
   onSignUp,
 // turystack:end
   transactionId,
 }: UserCodeSignInFormProps) {
   const t = useTranslations('iam.code')
   const tSignIn = useTranslations('iam.signIn')
-// turystack:if !sign_in_password && sign_up_form
+// turystack:if !sign_in_password && sign_up_form || company && sign_up_form
   const signUpOpen = opensSignUp(clientId)
 // turystack:end
   const [__IDENTIFIER__, set__Identifier__] = useState<string | null>(null)
@@ -136,6 +136,9 @@ export function UserCodeSignInForm({
             __IDENTIFIER__={__IDENTIFIER__}
             onChange__Identifier__={handleChange__Identifier__}
             onSignedIn={onSignedIn}
+// turystack:if company && sign_up_form
+            onSignUp={signUpOpen ? onSignUp : undefined}
+// turystack:end
             sentCode={sentCode}
             transactionId={transactionId}
           />
@@ -266,6 +269,9 @@ function UserCodeEntryStep({
   __IDENTIFIER__,
   onChange__Identifier__,
   onSignedIn,
+// turystack:if company && sign_up_form
+  onSignUp,
+// turystack:end
   sentCode,
   transactionId,
 }: UserCodeEntryStepProps) {
@@ -338,6 +344,9 @@ function UserCodeEntryStep({
       <RefusalAlert
         message={refusal.message}
         onSignInAgain={refusal.onSignInAgain}
+// turystack:if company && sign_up_form
+        onSignUp={refusal.denied ? onSignUp : undefined}
+// turystack:end
       />
       <Form onSubmit={form.handleSubmit(onSubmit)}>
         <Form.Field

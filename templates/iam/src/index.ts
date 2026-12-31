@@ -14,7 +14,7 @@ export {
   organizationRequiredError,
 } from '@/support/iam.authority.js'
 export type { IamExceptionCode } from '@/support/iam.exceptions.js'
-export { iamExceptions } from '@/support/iam.exceptions.js'
+export { accessExceptions, iamExceptions } from '@/support/iam.exceptions.js'
 export { IamNotificationRecipients } from '@/notifications/iam.notification-recipients.js'
 export {
   iamNotificationProviders,
@@ -62,7 +62,7 @@ export {
   AUDIENCE_ACCESS,
   permissionAudienceSchema,
   PERMISSION,
-  PERMISSION_CATALOGUE_PAGE_MAX,
+  PERMISSION_CATALOGUE_SIZE,
   PERMISSION_GROUPS,
   PERMISSION_KEYS,
   PERMISSIONS,
@@ -255,6 +255,10 @@ export { GetMembershipScopeUseCase } from '@/use-cases/membership/get-membership
 export type { GetMembershipScopeInput } from '@/use-cases/membership/get-membership-scope/index.js'
 export { CreateMembershipUseCase } from '@/use-cases/membership/create-membership/index.js'
 export type { CreateMembershipInput } from '@/use-cases/membership/create-membership/index.js'
+// turystack:if company && open_sign_up && sign_in_social
+export { ListCustomerMembershipsByUserIdUseCase } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
+export type { ListCustomerMembershipsByUserIdInput } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
+// turystack:end
 export { FindMembershipUseCase } from '@/use-cases/membership/find-membership/index.js'
 export type { FindMembershipInput } from '@/use-cases/membership/find-membership/index.js'
 export { GetMembershipUseCase } from '@/use-cases/membership/get-membership/index.js'
@@ -362,6 +366,10 @@ export type { ChangeUserEmailInput } from '@/use-cases/user/change-user-email/in
 export { ChangeUserPhoneUseCase } from '@/use-cases/user/change-user-phone/index.js'
 export type { ChangeUserPhoneInput } from '@/use-cases/user/change-user-phone/index.js'
 // turystack:end
+// turystack:if company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
+export { VerifySignUpUserUseCase } from '@/use-cases/user/verify-sign-up-user/index.js'
+export type { VerifySignUpUserInput } from '@/use-cases/user/verify-sign-up-user/index.js'
+// turystack:end
 export { FindUserUseCase } from '@/use-cases/user/find-user/index.js'
 export type { FindUserInput } from '@/use-cases/user/find-user/index.js'
 export { DeleteUserOrchestrator } from '@/orchestrators/user/delete-user/index.js'
@@ -392,7 +400,7 @@ export { VerifyUserProofUseCase } from '@/use-cases/user/verify-user-proof/index
 export type { VerifyUserProofInput } from '@/use-cases/user/verify-user-proof/index.js'
 export { CreateProvedSessionOrchestrator } from '@/orchestrators/session/create-proved-session/index.js'
 export type { CreateProvedSessionOrchestratorInput } from '@/orchestrators/session/create-proved-session/index.js'
-// turystack:if sign_in_code || invitation_code || sign_in_social
+// turystack:if sign_in_code || invitation_code || sign_in_social || company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
 export { ChangeUserLastSignInUseCase } from '@/use-cases/user/change-user-last-sign-in/index.js'
 export type { ChangeUserLastSignInInput } from '@/use-cases/user/change-user-last-sign-in/index.js'
 // turystack:end

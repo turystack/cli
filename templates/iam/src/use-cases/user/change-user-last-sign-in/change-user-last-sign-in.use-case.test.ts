@@ -1,4 +1,4 @@
-// turystack:file-if sign_in_code || invitation_code || sign_in_social
+// turystack:file-if sign_in_code || invitation_code || sign_in_social || company && sign_up_email_code || company && sign_up_form && sign_up_phone_code
 import { systemReader } from '@turystack/nestjs-context'
 import { describe, expect, it, vi } from 'vitest'
 import { ContextModule } from '@turystack/nestjs-context'

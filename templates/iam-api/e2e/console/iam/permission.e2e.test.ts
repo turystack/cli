@@ -15,6 +15,7 @@ describe('console permissions (e2e)', () => {
     ) as string[]
 
     expect(keys.length).toBeGreaterThan(0)
+    expect(listed.body.meta.total_items).toBe(keys.length)
     expect(keys.filter((key) => !key.startsWith('console:'))).toEqual([])
   })
 })

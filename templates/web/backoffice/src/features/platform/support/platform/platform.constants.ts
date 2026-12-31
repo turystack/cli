@@ -8,11 +8,6 @@ export const PENDING_INVITATIONS = listToQuery({
   ],
 })
 
-// The catalogue read whole, for the form that groups its keys.
-export const PERMISSION_CATALOGUE_PAGE = {
-  limit: 200,
-}
-
 // turystack:if company_invite_only
 // The invitations tab of an organization: `?tab=invitations`.
 export const INVITATIONS_TAB = 'invitations'

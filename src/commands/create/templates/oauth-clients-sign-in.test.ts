@@ -50,7 +50,7 @@ describe("the sign-in screen's words, owned by the oauth-clients package", () =>
       "name: signInWords.title.replace('{brand}', brandName),",
     )
     expect(files['src/e2e/index.ts']).toBe(
-      "export { signIn, signInHeading } from '@/e2e/sign-in.js'\n",
+      "export { signIn, signInHeading, signInRefused } from '@/e2e/sign-in.js'\n",
     )
   })
 

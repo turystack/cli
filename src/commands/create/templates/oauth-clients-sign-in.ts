@@ -68,6 +68,45 @@ export function signInHeading(page: Page, brandName: string) {
 }
 `
 
+const REFUSED_SIGN_IN_DOC = `/**
+ * The tenant's owner, refused by an application that does not serve them:
+ * the sign-in says their account has no access to it, and no code is sent back.
+ */`
+
+const REFUSED_SIGN_IN = `${REFUSED_SIGN_IN_DOC}
+export async function signInRefused(
+  page: Page,
+  tenant: TestTenant,
+): Promise<void> {
+  await submitSignIn(page, tenant, String(tenant.owner_password))
+  await page
+    .getByRole('alert')
+    .filter({
+      hasText: signInWords.noAccess,
+    })
+    .waitFor()
+}
+`
+
+const REFUSED_HANDED_SIGN_IN = `${REFUSED_SIGN_IN_DOC}
+export async function signInRefused(
+  page: Page,
+  tenant: TestTenant,
+): Promise<void> {
+  try {
+    await signIn(page, tenant)
+  } catch (error) {
+    if (error instanceof TestAudienceRequestError && error.status === 403) {
+      return
+    }
+
+    throw error
+  }
+
+  throw new Error(\`\${tenant.email} signed in to an application that does not serve them\`)
+}
+`
+
 /**
  * The sign-in of a project with no password: a test types none, so the test
  * audience completes the authorization, as it does for an operator.
@@ -78,6 +117,7 @@ function renderHandedSignIn(context: SignInFilesContext): string {
 import {
   readStageTarget,
   TestAudienceClient,
+  TestAudienceRequestError,
   type TestTenant,
 } from '@turystack/react-testing/e2e'
 
@@ -122,6 +162,7 @@ export async function signIn(page: Page, tenant: TestTenant): Promise<void> {
   })
 }
 
+${REFUSED_HANDED_SIGN_IN}
 ${SIGN_IN_HEADING}`
 }
 
@@ -159,6 +200,17 @@ export async function signIn(
 ): Promise<void> {
   const signInOrigin = new URL(page.url()).origin
 
+  await submitSignIn(page, tenant, password)
+  await page.waitForURL((url) => url.origin !== signInOrigin, {
+    waitUntil: 'commit',
+  })
+}
+
+async function submitSignIn(
+  page: Page,
+  tenant: TestTenant,
+  password: string,
+): Promise<void> {
   await page
     .getByLabel(signInWords.${words}.label, {
       exact: true,
@@ -175,15 +227,13 @@ export async function signIn(
       name: signInWords.submit,
     })
     .click()
-  await page.waitForURL((url) => url.origin !== signInOrigin, {
-    waitUntil: 'commit',
-  })
 }
 
+${REFUSED_SIGN_IN}
 ${SIGN_IN_HEADING}`
 }
 
-const E2E_INDEX = `export { signIn, signInHeading } from '@/e2e/sign-in.js'
+const E2E_INDEX = `export { signIn, signInHeading, signInRefused } from '@/e2e/sign-in.js'
 `
 
 /** The words, by locale, and the E2E side: the sign-in. */

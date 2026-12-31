@@ -12,12 +12,13 @@ import { unique } from '@turystack/utils'
 
 import type { Membership } from '@/entities/membership/index.js'
 import type { Organization } from '@/entities/organization/index.js'
-import { Role, type RoleGrants } from '@/entities/role/index.js'
+import { Role, type RoleGrants, type RoleKind } from '@/entities/role/index.js'
 import type { Session } from '@/entities/session/index.js'
 
 type HeldMembership = Membership & {
   organization: Pick<Organization, 'status'> | null
   role: {
+    kind: RoleKind
     name: string
     role_id: string
     role_permissions: RoleGrants
@@ -78,6 +79,7 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
             },
             role: {
               columns: {
+                kind: true,
                 name: true,
                 role_id: true,
               },
@@ -133,6 +135,13 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
     }
   }
 
+  // Every app the person's active roles open, wherever this session acts.
+  private accessKeys(activeMemberships: readonly HeldMembership[]): string[] {
+    return activeMemberships.flatMap((membership) =>
+      membership.role ? Role.accessKeys(membership.role.kind) : [],
+    )
+  }
+
   private ownAccountKeys(activeMemberships: readonly HeldMembership[]): string[] {
     return activeMemberships
       .flatMap((membership) => describe(membership).permission_ids)
@@ -148,15 +157,12 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
       (membership) => membership.organization_id === organizationId,
     )
 
-// turystack:if open_sign_up
-    // An account belongs to its person, not to a role: with no organization it still opens, and founds one.
-// turystack:else
-    // An account belongs to its person, not to a role: with no organization it still opens.
-// turystack:end
+    // An account belongs to its person, not to a role: out of the session's organization it keeps its own keys.
     if (!acting) {
       return {
         organization_id: null,
         permission_ids: unique([
+            ...this.accessKeys(activeMemberships),
             ...Role.ownAccountKeys('organization'),
             ...this.ownAccountKeys(activeMemberships),
           ]),
@@ -167,7 +173,7 @@ export class FindAccessProfileUseCase implements AccessProfileResolver {
     return {
       organization_id: acting.organization_id,
       organization_role: describe(acting),
-      permission_ids: [],
+      permission_ids: unique(this.accessKeys(activeMemberships)),
       user_id: userId,
     }
   }

@@ -46,6 +46,9 @@ export class SocialCredentialError extends Error {
 export type PendingSignIn = {
   clientId: string
   invitationToken?: string // the invitation it accepts, instead of only signing in
+// turystack:if company && open_sign_up
+  signUp?: boolean // it left from the sign-up: an account with no organization founds one
+// turystack:end
   transactionId: string
 }
 

@@ -9,6 +9,7 @@ import {
   eventually,
 // turystack:if !sign_in_password
   TestAudienceClient,
+  TestAudienceRequestError,
 // turystack:end
 // turystack:if sign_in_password && notice_email && email_required
   type TestMessage,
@@ -324,6 +325,26 @@ async function enter(
     : signedIn.body.next_action
 }
 
+/** What the sign-in answers a person the application does not serve. */
+export async function signInRefusal(
+  account: {
+    __SIGN_IN_CONTACT__: string
+    password?: string
+  },
+  client: Site,
+): Promise<string> {
+  const flow = await authorize(client)
+  const { body, status } = await apiClient()
+    .post('/api/v1/auth/sign-in')
+    .send({
+      __IDENTIFIER__: account.__SIGN_IN_CONTACT__,
+      password: account.password,
+      transaction_id: flow.transactionId,
+    })
+
+  return `${status} ${body.code}`
+}
+
 /**
  * A person who signs in with a password the way a person does. The same path
  * on every target, `prd` included.
@@ -399,6 +420,28 @@ export async function signIn(
     refresh_token: session.refresh_token,
     user_id: handed.user_id,
   }
+}
+
+/** What the sign-in answers a person the application does not serve. */
+export async function signInRefusal(
+  account: Pick<Session, 'address'>,
+  client: Site,
+): Promise<string> {
+  try {
+    await signIn(account, client)
+  } catch (error) {
+    if (error instanceof TestAudienceRequestError) {
+      const { code } = error.body as {
+        code: string
+      }
+
+      return `${error.status} ${code}`
+    }
+
+    throw error
+  }
+
+  return 'signed in'
 }
 
 // turystack:end

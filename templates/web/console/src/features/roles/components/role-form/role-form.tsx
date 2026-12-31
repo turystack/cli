@@ -55,7 +55,6 @@ import { type CreateRoleBody, createRole } from '@/~sdk/role/create-role'
 import { createRoleSchema } from '@/~sdk/role/create-role.schema'
 import { updateRole } from '@/~sdk/role/update-role'
 import type { RoleFormProps } from '@/features/roles/components/role-form/role-form.types'
-import { PERMISSION_CATALOGUE_PAGE } from '@/features/roles/support/roles/roles.constants'
 // turystack:if workspaces
 import { useOrganizationProtected } from '@/hooks/use-organization-protected/use-organization-protected'
 // turystack:end
@@ -108,7 +107,7 @@ export function RoleForm(properties: RoleFormProps) {
   const read = usePermissionReason([
     'console:role.read',
   ])
-  const query = useListPermissions(PERMISSION_CATALOGUE_PAGE, {
+  const query = useListPermissions(undefined, {
     enabled: read.enabled,
   })
   const permissions = permittedOutcomeOf(
