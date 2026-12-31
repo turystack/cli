@@ -71,18 +71,18 @@ afterEach(() => {
 })
 
 describe('readBoard', () => {
-  it('o board do projeto segue o contrato', () => {
+  it('the board of the project follows the contract', () => {
     expect(readBoard().problems).toEqual([])
   })
 
-  it('sem a pasta, o board é vazio', () => {
+  it('the board is empty when the folder is missing', () => {
     const board = readBoard(join(directory, 'nada'))
 
     expect(board.tasks).toEqual([])
     expect(summarize(board).percent).toBe(0)
   })
 
-  it('lê uma task por arquivo, na ordem do número', () => {
+  it('reads one task per file, in the order of their numbers', () => {
     write('T-10.json', {
       ...TASK,
       id: 'T-10',
@@ -95,7 +95,7 @@ describe('readBoard', () => {
     ])
   })
 
-  it('um arquivo em conflito não derruba os outros', () => {
+  it('a file in conflict does not bring the others down', () => {
     write('T-2.json', TASK)
     write('T-3.json', '<<<<<<< ours')
 
@@ -230,7 +230,7 @@ describe('readBoard', () => {
       },
       'mode is together',
     ],
-  ])('recusa %j', (fields, message) => {
+  ])('refuses %j', (fields, message) => {
     write('T-2.json', {
       ...TASK,
       ...fields,
@@ -243,7 +243,7 @@ describe('readBoard', () => {
   })
 })
 
-describe('as partes de uma entrega', () => {
+describe('the parts of a delivery', () => {
   const DELIVERY = {
     ...TASK,
     impact: {
@@ -298,13 +298,13 @@ describe('as partes de uma entrega', () => {
     )
   }
 
-  it('uma task sem partes não mostra nenhuma', () => {
+  it('a task without parts shows none', () => {
     write('T-2.json', TASK)
 
     expect(taskViews(readBoard(directory))[0]?.parts).toEqual([])
   })
 
-  it('cada parte diz quem responde e o que espera', () => {
+  it('each part says who answers for it and what it waits for', () => {
     write('T-2.json', DELIVERY)
     const [task] = taskViews(readBoard(directory))
 
@@ -332,7 +332,7 @@ describe('as partes de uma entrega', () => {
     })
   })
 
-  it('com o sim das pessoas, o backend já pode começar', () => {
+  it('the backend can start once people have approved', () => {
     expect(
       waitsOf({
         approvedBy: 'Ana Exemplo',
@@ -347,7 +347,7 @@ describe('as partes de uma entrega', () => {
     ).toEqual([])
   })
 
-  it('só espera uma parte que a entrega tem', () => {
+  it('a part waits only for parts the delivery has', () => {
     expect(
       waitsOf({
         approvedBy: 'Ana Exemplo',
@@ -364,7 +364,7 @@ describe('as partes de uma entrega', () => {
     })
   })
 
-  it('vários pedaços da mesma parte aparecem com id, título e lugar, e a prova espera todos', () => {
+  it('several pieces of one part show their id, title and place, and the proof waits for all of them', () => {
     const fields = {
       approvedBy: 'Ana Exemplo',
       mode: 'talk',
@@ -418,7 +418,7 @@ describe('as partes de uma entrega', () => {
     })
   })
 
-  it('o relatório de um pedaço entre vários tem o número dele; o único, o nome da parte', () => {
+  it('the report of one piece among several carries its number, and that of an only piece the name of the part', () => {
     const subtasks: Subtask[] = [
       {
         id: 'T-2.1',
@@ -451,7 +451,7 @@ describe('as partes de uma entrega', () => {
     ])
   })
 
-  it('uma task parada não diz o que as partes esperam', () => {
+  it('a stopped task does not say what its parts wait for', () => {
     expect(
       waitsOf({
         status: 'superseded',
@@ -459,7 +459,7 @@ describe('as partes de uma entrega', () => {
     ).toBeUndefined()
   })
 
-  it('o relatório que não está no disco fica sem link', () => {
+  it('a report missing from the disk has no link', () => {
     write('T-9999.json', {
       ...DELIVERY,
       id: 'T-9999',
@@ -470,7 +470,7 @@ describe('as partes de uma entrega', () => {
     ).toBeUndefined()
   })
 
-  it('a data de uma parte conta como a última do board', () => {
+  it('the date of a part counts as the last update of the board', () => {
     write('T-2.json', DELIVERY)
 
     expect(lastUpdate(readBoard(directory))).toBe('2026-12-20T10:00:00.000Z')
@@ -491,7 +491,7 @@ describe('as partes de uma entrega', () => {
         name: 'Aviso de vento',
       },
     ],
-  ])('a descoberta %s abre a página dela', (discovery, expected) => {
+  ])('the discovery %s opens its page', (discovery, expected) => {
     write('T-2.json', {
       ...DELIVERY,
       discovery,

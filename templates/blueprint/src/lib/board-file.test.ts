@@ -52,7 +52,7 @@ describe('readBoardFile', () => {
       'reports/T-1/report.html',
       'text/html; charset=utf-8',
     ],
-  ])('entrega %s', async (path, contentType) => {
+  ])('serves %s', async (path, contentType) => {
     const file = await readBoardFile(path.split('/'), directory)
 
     expect(file?.contentType).toBe(contentType)
@@ -116,7 +116,7 @@ describe('readBoardFile', () => {
       'evidence',
       'T-1',
     ],
-  ])('recusa %s/%s', async (...segments) => {
+  ])('refuses %s/%s', async (...segments) => {
     expect(await readBoardFile(segments, directory)).toBeUndefined()
   })
 })
@@ -127,7 +127,7 @@ describe('boardFileResponse', () => {
     contentType: 'video/mp4',
   }
 
-  it('sem range, o arquivo inteiro', async () => {
+  it('answers the whole file when there is no range', async () => {
     const response = boardFileResponse(FILE, null)
 
     expect(response.status).toBe(200)
@@ -164,7 +164,7 @@ describe('boardFileResponse', () => {
     expect(await response.text()).toBe(body)
   })
 
-  it('um trecho depois do fim é 416', () => {
+  it('a range past the end answers 416', () => {
     expect(boardFileResponse(FILE, 'bytes=10-').status).toBe(416)
   })
 })

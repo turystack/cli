@@ -17,8 +17,8 @@ function hrefOf(id: string) {
   return PAGES.get(id)
 }
 
-describe('os ids retirados', () => {
-  it('leva o retirado à página do substituto', () => {
+describe('the retired ids', () => {
+  it('takes a retired id to the page of its replacement', () => {
     expect(
       resolveRetiredIds(
         [
@@ -37,7 +37,7 @@ describe('os ids retirados', () => {
     })
   })
 
-  it('segue a cadeia quando o substituto também foi retirado', () => {
+  it('follows the chain when the replacement was retired too', () => {
     const resolved = resolveRetiredIds(
       [
         {
@@ -59,7 +59,7 @@ describe('os ids retirados', () => {
     expect(resolved.get('IAM-1')?.href).toBe('/domains/iam/session')
   })
 
-  it('não leva a lugar nenhum sem substituto, nem quando a cadeia dá a volta', () => {
+  it('leads nowhere without a replacement or when the chain loops', () => {
     const resolved = resolveRetiredIds(
       [
         {
@@ -92,7 +92,7 @@ describe('os ids retirados', () => {
     ])
   })
 
-  it('deixa de fora o id que uma página ainda declara', () => {
+  it('leaves out an id that a page still declares', () => {
     expect(
       resolveRetiredIds(
         [
@@ -106,7 +106,7 @@ describe('os ids retirados', () => {
   })
 })
 
-describe('o registro de ids retirados', () => {
+describe('the registry of retired ids', () => {
   const directory = mkdtempSync(join(tmpdir(), 'retired-ids-'))
   const file = join(directory, 'ids-retired.json')
 
@@ -116,11 +116,11 @@ describe('o registro de ids retirados', () => {
     })
   })
 
-  it('sem o arquivo, não há retirado', () => {
+  it('has no retired id when the file is missing', () => {
     expect(retiredEntries(file)).toEqual([])
   })
 
-  it('lê os ids do arquivo, e nenhum quando a lista não é uma lista', () => {
+  it('reads the ids of the file, and none when the list is not a list', () => {
     writeFileSync(
       file,
       JSON.stringify({

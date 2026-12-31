@@ -336,7 +336,7 @@ describe('the blueprint app', () => {
     ])
   })
 
-  it('records architecture decisions on a Decisões page of the Overview, D-n first', () => {
+  it('records architecture decisions on a "Decisões" page of the Overview, D-n first', () => {
     const decisions = files['content/overview/decisions.mdx'] ?? ''
 
     expect(files['content/overview/_meta.ts']).toContain(

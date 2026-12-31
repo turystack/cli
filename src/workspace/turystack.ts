@@ -171,7 +171,7 @@ export const TURYSTACK_PACKAGES: Record<
   },
   '@turystack/proof-mode-gates': {
     directory: 'proof-mode-gates',
-    version: '3.11.0',
+    version: '3.12.0',
   },
   '@turystack/query-dsl': {
     directory: 'query-dsl',
