@@ -34,10 +34,26 @@ function SocialCallbackRoute() {
     }
   }
 
+// turystack:if company && sign_up_form
+  function handleSignUp(signIn: PendingSignIn | undefined) {
+    void navigate({
+      search: {
+        client_id: signIn?.clientId ?? '',
+        login_hint: '',
+        transaction_id: signIn?.transactionId ?? '',
+      },
+      to: '/sign-up',
+    })
+  }
+
+// turystack:end
   return (
     <SocialSignInCallback
       onReturn={handleReturn}
       onSignedIn={handleSignedIn}
+// turystack:if company && sign_up_form
+      onSignUp={handleSignUp}
+// turystack:end
     />
   )
 }

@@ -387,11 +387,7 @@ const onSignIn = (
  * that finds the sign-in or sign-up heading fills its `{brand}` with the
  * brand's name, as the screen does.
  */
-function authImports(
-  context: WebE2eContext,
-  titled = false,
-  shell = false,
-): string {
+function authImports(context: WebE2eContext, titled = false): string {
   const brand = titled
     ? `\n\nimport { brand } from '${context.scope}/brand'`
     : ''
@@ -400,147 +396,11 @@ function authImports(
 
 import messages from '${messagesImport(context)}'${brand}
 
-const { ${shell ? 'app, ' : ''}iam } = messages`
-}
-
-/** The codes prove an account that already exists: it keeps its details, and gains the organization typed. */
-function existingAccountCase(context: WebE2eContext): string {
-  const has = (feature: Feature) => context.features?.has(feature) === true
-  const codes = [
-    ...(has('sign_up_email_code')
-      ? [
-          {
-            contact: 'tenant.email',
-            field: 'email',
-          },
-        ]
-      : []),
-    ...(has('sign_up_phone_code')
-      ? [
-          {
-            contact: 'String(tenant.phone)',
-            field: 'phone',
-          },
-        ]
-      : []),
-  ]
-
-  if (codes.length === 0) {
-    return ''
-  }
-
-  const fields = [
-    {
-      name: 'name',
-      value: "'Another Name'",
-    },
-    ...(has('email_required')
-      ? [
-          {
-            name: 'email',
-            value: 'tenant.email',
-          },
-        ]
-      : []),
-    ...(has('phone_required')
-      ? [
-          {
-            name: 'phone',
-            value: 'String(tenant.phone)',
-          },
-        ]
-      : []),
-    {
-      name: 'organization',
-      value: "'Outra Viagens'",
-    },
-    ...(hasPassword(context)
-      ? [
-          {
-            name: 'password',
-            value: "'Lagoa-Azul-Serena-42'",
-          },
-        ]
-      : []),
-  ]
-
-  return `
-  test('gives who already has an account the new organization, and says so', async ({
-    page,
-    run,
-    stage,
-    tenant,
-  }) => {
-    const application = siteOrigin(stage, '${productAppOf(context.features)}')
-
-    ${onSignIn(context)}
-
-    await page
-      .getByRole('button', {
-        name: iam.signIn.signUp,
-      })
-      .click()
-${fields
-  .map(
-    ({ name, value }) => `    await page
-      .getByLabel(iam.signUp.${name}.label, {
-        exact: true,
-      })
-      .fill(${value})
-`,
-  )
-  .join('')}    await page
-      .getByRole('button', {
-        exact: true,
-        name: iam.signUp.submit,
-      })
-      .click()
-${codes
-  .map(
-    ({ contact, field }) => `
-    await expect
-      .poll(async () => (await run.lastMessage(${contact}, 'iam.code'))?.code)
-      .toBeTruthy()
-
-    const ${field}Sent = await run.lastMessage(${contact}, 'iam.code')
-
-    await page
-      .getByRole('textbox', {
-        name: iam.signUp.code.${field},
-      })
-      .fill(String(${field}Sent?.code ?? ''))
-`,
-  )
-  .join('')}
-    await page
-      .getByRole('button', {
-        exact: true,
-        name: iam.signUp.code.submit,
-      })
-      .click()
-    await expect(
-      page.getByRole('heading', {
-        name: app.accountExisted.title,
-      }),
-    ).toBeVisible()
-
-    await page
-      .getByRole('button', {
-        exact: true,
-        name: app.accountExisted.continue,
-      })
-      .click()
-    await page.waitForURL((url) => url.origin === application, {
-      waitUntil: 'commit',
-    })
-  })
-`
+const { iam } = messages`
 }
 
 /** `routes/_auth/sign-up.tsx`. */
-const AUTH_SIGN_UP = (
-  context: WebE2eContext,
-) => `${authImports(context, true, existingAccountCase(context) !== '')}
+const AUTH_SIGN_UP = (context: WebE2eContext) => `${authImports(context, true)}
 
 test.describe('a visitor creating an account', () => {
   test('opens the sign-up from the sign-in, and goes back to sign in', async ({
@@ -572,7 +432,7 @@ test.describe('a visitor creating an account', () => {
       }),
     ).toBeVisible()
   })
-${existingAccountCase(context)}})
+})
 `
 
 /** `routes/_auth/sign-up.tsx` where no site of this project is the customers': the address stays closed. */

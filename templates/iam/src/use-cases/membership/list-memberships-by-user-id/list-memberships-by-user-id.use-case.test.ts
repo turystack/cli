@@ -13,7 +13,7 @@ import { mockUserContacts } from '@/entities/user/index.js'
 import { SeedIam } from '@/support/iam.seed.js'
 
 import { mockMembership } from '@/entities/membership/index.js'
-import { ListCustomerMembershipsByUserIdUseCase } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
+import { ListMembershipsByUserIdUseCase } from '@/use-cases/membership/list-memberships-by-user-id/index.js'
 
 const SYSTEM = {
   reader: systemReader(),
@@ -21,43 +21,21 @@ const SYSTEM = {
 
 const ANA: PrefixedId<'usr'> = 'usr_00UTbTGAj02vptbQdLyYx7M8'
 
-function membershipIn(kind: 'customer' | 'platform', status = 'active') {
-  return Object.assign(mockMembership(), {
-    organization: {
-      kind,
-      status,
-    },
-  })
-}
-
-function listCustomerMembershipsByUserId(
-  memberships: ReturnType<typeof membershipIn>[],
-) {
-  const membershipRepository = fakeRepository<'iam_membership'>({
-    findMany: memberships,
-  })
-
-  return {
-    listCustomerMembershipsByUserId: new ListCustomerMembershipsByUserIdUseCase(membershipRepository),
-    membershipRepository,
-  }
-}
-
-describe('ListCustomerMembershipsByUserIdUseCase', () => {
-  it('reads the memberships of the person, and answers only those of a customer', async () => {
-    const customer = membershipIn('customer')
-    const { listCustomerMembershipsByUserId: useCase, membershipRepository } =
-      listCustomerMembershipsByUserId([
-        membershipIn('platform'),
-        customer,
-      ])
+describe('ListMembershipsByUserIdUseCase', () => {
+  it('reads every membership of the person', async () => {
+    const membership = mockMembership()
+    const membershipRepository = fakeRepository<'iam_membership'>({
+      findMany: [
+        membership,
+      ],
+    })
 
     await expect(
-      useCase.execute({
+      new ListMembershipsByUserIdUseCase(membershipRepository).execute({
         user_id: ANA,
       }, SYSTEM),
     ).resolves.toEqual([
-      customer,
+      membership,
     ])
     expect(
       readQuery(vi.mocked(membershipRepository.findMany).mock.calls[0]?.[0])
@@ -70,19 +48,6 @@ describe('ListCustomerMembershipsByUserIdUseCase', () => {
     })
   })
 
-  it('answers nothing for who is only of the platform, or of a suspended organization', async () => {
-    const { listCustomerMembershipsByUserId: useCase } = listCustomerMembershipsByUserId([
-      membershipIn('platform'),
-      membershipIn('customer', 'suspended'),
-    ])
-
-    await expect(
-      useCase.execute({
-        user_id: ANA,
-      }, SYSTEM),
-    ).resolves.toEqual([])
-  })
-
   const databaseTest = withDatabase({
     imports: [
       PublisherTestingModule.register({
@@ -91,7 +56,7 @@ describe('ListCustomerMembershipsByUserIdUseCase', () => {
       ContextModule.register(),
     ],
     providers: [
-      ListCustomerMembershipsByUserIdUseCase,
+      ListMembershipsByUserIdUseCase,
       SeedIam,
     ],
     relationsResolver: databaseRelations,
@@ -143,22 +108,25 @@ describe('ListCustomerMembershipsByUserIdUseCase', () => {
     }, SYSTEM)
   }
 
-  databaseTest('answers the active organizations of the person, never a suspended or a removed one, nor anybody else’s', async () => {
+  databaseTest('answers the person’s memberships, one of a suspended organization included, never a removed one nor anybody else’s', async () => {
     const ana = await person('ana@acme.test')
     const bia = await person('bia@acme.test')
     const acme = await memberOf(ana.user_id, 'acme')
     const hooli = await memberOf(ana.user_id, 'hooli')
+    const umbrella = await memberOf(ana.user_id, 'umbrella', 'suspended')
 
-    await memberOf(ana.user_id, 'umbrella', 'suspended')
     await memberOf(bia.user_id, 'globex')
     await database.repository('iam_membership').softDeleteById(hooli.membership_id, SYSTEM)
 
-    const memberships = await database.get(ListCustomerMembershipsByUserIdUseCase).execute({
+    const memberships = await database.get(ListMembershipsByUserIdUseCase).execute({
       user_id: ana.user_id,
     }, SYSTEM)
 
-    expect(memberships.map((membership) => membership.membership_id)).toEqual([
-      acme.membership_id,
-    ])
+    expect(memberships.map((membership) => membership.membership_id).sort()).toEqual(
+      [
+        acme.membership_id,
+        umbrella.membership_id,
+      ].sort(),
+    )
   })
 })

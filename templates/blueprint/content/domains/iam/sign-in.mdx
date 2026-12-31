@@ -157,7 +157,13 @@ Na primeira vez, um e-mail que o provedor garante leva à conta que já tem esse
 Sem conta, uma nova é criada ali mesmo.
 {/* turystack:if company */}
 
-Quem já tem conta e nenhuma organização de cliente pode criar a sua: a conta continua a mesma.
+Quem já tem conta e entra pelo `console` (`IAM-45`):
+
+| Vínculos da conta | O que acontece |
+|---|---|
+| Nenhum | Ganha uma organização com o nome da pessoa, e a sessão abre nela. |
+| De cliente | Só entra: nenhuma organização nasce. |
+| Só da equipe | Recusa: `access.forbidden`. |
 {/* turystack:end */}
 {/* turystack:else */}
 
@@ -195,6 +201,9 @@ O provedor não informa telefone: a pessoa completa com o dela antes de a conta 
 {/* turystack:else */}
 | `IAM-26` | No `backoffice` só entra quem é da equipe da plataforma. |
 {/* turystack:end */}
+{/* turystack:if company && open_sign_up && sign_in_social */}
+| `IAM-45` | A entrada por provedor só cria organização no `console`, para quem não tem vínculo nenhum. |
+{/* turystack:end */}
 
 <details>
 <summary>Detalhes</summary>
@@ -205,10 +214,14 @@ O provedor não informa telefone: a pessoa completa com o dela antes de a conta 
 - Uma entrada provada antes de uma troca de senha não abre sessão.
 {/* turystack:end */}
 {/* turystack:if email_verification && !sign_up_phone_code && sign_in_email_code || email_verification && !sign_up_phone_code && sign_in_social */}
-- `IAM-10` protege quem recebeu o endereço: quem abriu a conta com ele nunca o tinha provado.
+- A regra `IAM-10` protege quem recebeu o endereço: quem abriu a conta com ele nunca o tinha provado.
 {/* turystack:end */}
 {/* turystack:if contact_claim */}
 - Na conta que a equipe abriu, a primeira entrada prova o contato digitado.
+{/* turystack:end */}
+{/* turystack:if company && open_sign_up && sign_in_social */}
+- Em `IAM-45`, um vínculo suspenso também conta: quem está suspenso não ganha outra organização ao entrar.
+- Dois envios da mesma entrada criam uma organização só.
 {/* turystack:end */}
 - O `transaction_id` abre uma entrada só.
 - O acesso a um app é calculado a cada leitura, pelo papel da pessoa. Ninguém o concede: não aparece entre as permissões de um papel.
@@ -258,4 +271,7 @@ O provedor não informa telefone: a pessoa completa com o dela antes de a conta 
 - `IAM-AC-19` — dada uma pessoa fora da equipe, quando ela entra no `backoffice`, então `access.forbidden`.
 {/* turystack:if company */}
 - `IAM-AC-27` — dada uma pessoa só da equipe, quando ela entra no `console`, então `access.forbidden`.
+{/* turystack:end */}
+{/* turystack:if company && open_sign_up && sign_in_social */}
+- `IAM-AC-30` — dada uma conta sem vínculo nenhum, quando ela entra no `console` por um provedor, então a sessão abre numa organização nova.
 {/* turystack:end */}

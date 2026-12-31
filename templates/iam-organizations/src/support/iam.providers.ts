@@ -82,7 +82,7 @@ import { RevokeOrganizationInvitationsUseCase } from '@/use-cases/invitation/rev
 import { GetMembershipScopeUseCase } from '@/use-cases/membership/get-membership-scope/index.js'
 import { CreateMembershipUseCase } from '@/use-cases/membership/create-membership/index.js'
 // turystack:if company && open_sign_up && sign_in_social
-import { ListCustomerMembershipsByUserIdUseCase } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
+import { ListMembershipsByUserIdUseCase } from '@/use-cases/membership/list-memberships-by-user-id/index.js'
 // turystack:end
 import { FindMembershipUseCase } from '@/use-cases/membership/find-membership/index.js'
 import { GetMembershipImpactUseCase } from '@/use-cases/membership/get-membership-impact/index.js'
@@ -234,7 +234,7 @@ export const iamProviders = [
   UpdateRoleUseCase,
   GetAcceptableInvitationUseCase,
 // turystack:if company && open_sign_up && sign_in_social
-  ListCustomerMembershipsByUserIdUseCase,
+  ListMembershipsByUserIdUseCase,
 // turystack:end
   FindMembershipUseCase,
   ListPermissionsByKeysUseCase,

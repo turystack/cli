@@ -80,14 +80,26 @@ beforeEach(() => {
 function mount() {
   const onReturn = vi.fn()
   const onSignedIn = vi.fn()
+// turystack:if company && sign_up_form
+  const onSignUp = vi.fn()
+// turystack:end
   const view = renderWithProviders(
-    <SocialSignInCallback onReturn={onReturn} onSignedIn={onSignedIn} />,
+    <SocialSignInCallback
+      onReturn={onReturn}
+      onSignedIn={onSignedIn}
+// turystack:if company && sign_up_form
+      onSignUp={onSignUp}
+// turystack:end
+    />,
   )
 
   return {
     container: view.container,
     onReturn,
     onSignedIn,
+// turystack:if company && sign_up_form
+    onSignUp,
+// turystack:end
   }
 }
 
@@ -268,31 +280,24 @@ describe('SocialSignInCallback', () => {
     })
     expect(onSignedIn).not.toHaveBeenCalled()
   })
-// turystack:if company && open_sign_up
+// turystack:if company && sign_up_form
 
-  it('offers an account to who has none of this app, and opens it with the same credential', async () => {
+  it('offers an account to who has no access to this app, on the sign-up, and sends nothing again', async () => {
     const user = userEvent.setup()
+    const signIn = {
+      clientId: '__PRODUCT_APP__',
+      transactionId: 'tx_1',
+    }
 
     readSocialRedirect.mockReturnValue({
       credential: 'id-token',
       outcome: 'credential',
       provider: '__REDIRECT_PROVIDER__',
-      signIn: {
-        clientId: '__PRODUCT_APP__',
-        transactionId: 'tx_1',
-      },
+      signIn,
     })
-    provide
-      .mockRejectedValueOnce(apiFailure(403, 'access.forbidden', 'Forbidden'))
-      .mockResolvedValueOnce({
-        account_existed: true,
-        next_action: {
-          type: 'redirect',
-          url: 'http://__PRODUCT_APP__.__PROJECT__.localhost:1356/callback?code=abc',
-        },
-      })
+    provide.mockRejectedValue(apiFailure(403, 'access.forbidden', 'Forbidden'))
 
-    const { onSignedIn } = mount()
+    const { onSignedIn, onSignUp } = mount()
 
     expect(await screen.findByText(messages.iam.signIn.noAccess)).toBeDefined()
     await user.click(
@@ -301,24 +306,9 @@ describe('SocialSignInCallback', () => {
       }),
     )
 
-    expect(
-      await screen.findByText(messages.app.accountExisted.title),
-    ).toBeDefined()
-    expect(provide.mock.lastCall?.[0].body).toMatchObject({
-      id_token: 'id-token',
-      sign_up: true,
-      transaction_id: 'tx_1',
-    })
+    expect(onSignUp).toHaveBeenCalledWith(signIn)
+    expect(provide).toHaveBeenCalledTimes(1)
     expect(onSignedIn).not.toHaveBeenCalled()
-
-    await user.click(
-      screen.getByRole('button', {
-        name: messages.app.accountExisted.continue,
-      }),
-    )
-    expect(onSignedIn).toHaveBeenCalledWith(
-      'http://__PRODUCT_APP__.__PROJECT__.localhost:1356/callback?code=abc',
-    )
   })
 // turystack:end
 })

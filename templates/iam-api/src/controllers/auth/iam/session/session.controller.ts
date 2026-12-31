@@ -9,9 +9,7 @@ import { Public } from '@turystack/nestjs-access'
 import { I18nService } from '@turystack/nestjs-i18n'
 // turystack:end
 import { OAuthService } from '@turystack/nestjs-oauth'
-// turystack:if !company || !open_sign_up || !sign_in_social || sign_in_password || sign_in_code
 import { nextActionResponseSchema } from '@turystack/nestjs-oauth/contract'
-// turystack:end
 import { Controller, Route } from '@turystack/nestjs-server'
 // turystack:if sign_in_social
 import { SocialAuthService } from '@turystack/nestjs-social-auth'
@@ -36,12 +34,7 @@ import {
 // turystack:end
 } from '__SCOPE__/iam'
 
-// turystack:if !company || !open_sign_up || !sign_in_social || sign_in_password || sign_in_code
 import type { NextActionResponse } from './session.controller.contract.js'
-// turystack:end
-// turystack:if company && open_sign_up && sign_in_social
-import { type SignUpResponse, signUpResponse } from './session.controller.contract.js'
-// turystack:end
 // turystack:if sign_in_code
 import { type CodeBody, codeBody } from './session.controller.contract.js'
 // turystack:end
@@ -217,11 +210,7 @@ export class SessionController {
     },
     path: 'social',
     responses: {
-// turystack:if company && open_sign_up
-      200: signUpResponse,
-// turystack:else
       200: nextActionResponseSchema,
-// turystack:end
     },
     summary: 'Sign In With Social Provider',
   })
@@ -229,11 +218,7 @@ export class SessionController {
   async social(
     @Body() body: SocialBody,
     @Headers('accept-language') acceptLanguage: string | undefined,
-// turystack:if company
-  ): Promise<SignUpResponse> {
-// turystack:else
   ): Promise<NextActionResponse> {
-// turystack:end
 // turystack:else
   async social(@Body() body: SocialBody): Promise<NextActionResponse> {
 // turystack:end
@@ -257,9 +242,6 @@ export class SessionController {
 // turystack:if sign_up_phone_code
       phone_code: body.phone_code,
 // turystack:end
-// turystack:if company
-      sign_up: body.sign_up,
-// turystack:end
       time_zone: body.time_zone,
       transaction_id: body.transaction_id,
     })
@@ -271,9 +253,6 @@ export class SessionController {
 // turystack:end
 
     return {
-// turystack:if company && open_sign_up
-      account_existed: signedIn.account_existed,
-// turystack:end
       next_action: await this.completeSignInOrchestrator.execute({
         method: 'social',
 // turystack:if company && open_sign_up

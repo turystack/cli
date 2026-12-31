@@ -150,8 +150,12 @@ export class Organization extends EntityOf(organizationSchema) {
   }
 
 // turystack:if open_sign_up
+  static isFoundableThrough(kind: OrganizationKind | null): boolean {
+    return kind === 'customer'
+  }
+
   static checkIfFoundableThrough(kind: OrganizationKind | null): void {
-    const foundable = kind === 'customer'
+    const foundable = Organization.isFoundableThrough(kind)
 
     if (!foundable) {
       throw new iamExceptions.signUpClosed()

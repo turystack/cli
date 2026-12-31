@@ -147,6 +147,14 @@ describe('Organization', () => {
 
 // turystack:end
 // turystack:if open_sign_up
+  describe('isFoundableThrough', () => {
+    it('says whether the client serves customer organizations', () => {
+      expect(Organization.isFoundableThrough('customer')).toBe(true)
+      expect(Organization.isFoundableThrough('platform')).toBe(false)
+      expect(Organization.isFoundableThrough(null)).toBe(false)
+    })
+  })
+
   describe('checkIfFoundableThrough', () => {
     it('founds an organization only through a client of customer organizations', () => {
       expect(() =>

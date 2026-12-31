@@ -2,8 +2,8 @@
 import type { IamMembershipReader } from '@/database.readers.js'
 import type { Membership } from '@/entities/membership/index.js'
 
-export type ListCustomerMembershipsByUserIdInput = Pick<Membership, 'user_id'>
+export type ListMembershipsByUserIdInput = Pick<Membership, 'user_id'>
 
-export type ListCustomerMembershipsByUserIdOptions = {
+export type ListMembershipsByUserIdOptions = {
   reader: IamMembershipReader
 }

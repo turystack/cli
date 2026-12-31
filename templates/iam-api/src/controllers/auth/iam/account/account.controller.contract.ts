@@ -9,21 +9,13 @@ import { PasswordSchema } from '@turystack/fields'
 // turystack:if sign_up_email_code || sign_up_phone_code
 import { OtpCodeSchema } from '@turystack/fields'
 // turystack:end
-// turystack:if sign_up_email_code || sign_up_phone_code
-import { transactionSchema } from '@turystack/nestjs-oauth/contract'
-// turystack:else
 import {
   nextActionResponseSchema,
   transactionSchema,
 } from '@turystack/nestjs-oauth/contract'
-// turystack:end
 import { defineRoute, failure } from '@turystack/nestjs-server/contract'
 
-// turystack:if sign_up_email_code || sign_up_phone_code
-import { SIGNED_UP, signUpResponse } from '@/controllers/auth/iam/session/session.controller.contract.js'
-// turystack:else
 import { SIGNED_IN } from '@/controllers/auth/iam/session/session.controller.contract.js'
-// turystack:end
 import { userTimeZoneSchema } from '__SCOPE__/iam'
 import { userSchema } from '__SCOPE__/iam'
 
@@ -78,11 +70,7 @@ export const accountAuthRoutes = [
   defineRoute({
     audience: 'auth',
     body: signUpBody,
-// turystack:if sign_up_email_code || sign_up_phone_code
-    description: 'Creates an account, or an organization for the one the codes prove, and signs the person in.',
-// turystack:else
     description: 'Creates an account and completes the pending authorization.',
-// turystack:end
     exceptions: [
       iamExceptions.alreadyRegistered,
 // turystack:if sign_up_email_code || sign_up_phone_code
@@ -94,11 +82,7 @@ export const accountAuthRoutes = [
     ],
     method: 'POST',
     mocks: {
-// turystack:if sign_up_email_code || sign_up_phone_code
-      default: SIGNED_UP,
-// turystack:else
       default: SIGNED_IN,
-// turystack:end
       denied: iamExceptions.alreadyRegistered,
       error: failure(
         401,
@@ -108,11 +92,7 @@ export const accountAuthRoutes = [
     },
     operationId: 'signUp',
     path: 'sign-up',
-// turystack:if sign_up_email_code || sign_up_phone_code
-    response: signUpResponse,
-// turystack:else
     response: nextActionResponseSchema,
-// turystack:end
     status: 201,
     summary: 'Create Account',
     tag: 'User',

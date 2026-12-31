@@ -10,17 +10,10 @@ import type { SignInWithProviderBody } from '@/~sdk/session/sign-in-with-provide
 // turystack:end
 
 // turystack:if open_sign_up
-// turystack:if company
-export type SocialAnswer = Omit<
-  SignInWithProviderBody,
-  'sign_up' | 'time_zone' | 'transaction_id'
-> & {
-// turystack:else
 export type SocialAnswer = Omit<
   SignInWithProviderBody,
   'time_zone' | 'transaction_id'
 > & {
-// turystack:end
 // turystack:else
 // turystack:if phone_required
 // Only an invitation opens an account: the phone goes with it alone.
@@ -36,8 +29,5 @@ export type SocialAnswer = Omit<SignInWithProviderBody, 'transaction_id'> &
 // turystack:end
   clientId: string
   invitationToken?: string // the invitation the account accepts, instead of only signing in
-// turystack:if company && open_sign_up
-  signUp?: boolean // whoever answers came to found an organization, account or not
-// turystack:end
   transactionId: string
 }

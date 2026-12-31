@@ -886,7 +886,6 @@ const LOCALE_NOT_SAVED: Copy = {
   'pt-br': 'Seu idioma não foi salvo',
 }
 
-/** The brand panel beside a split sign-in — a line of welcome and one muted line — and the footer's copyright. */
 const CREATE_ACCOUNT: Copy = {
   de: 'Ein Konto erstellen',
   en: 'Create an account',
@@ -905,44 +904,7 @@ const NO_ACCESS: Copy = {
   'pt-br': 'Sua conta não tem acesso a este app.',
 }
 
-const ACCOUNT_EXISTED: CopyTree = {
-  continue: {
-    de: 'Weiter',
-    en: 'Continue',
-    es: 'Continuar',
-    fr: 'Continuer',
-    it: 'Continua',
-    'pt-br': 'Continuar',
-  },
-  description: {
-    de: 'Wir haben Ihr bestehendes Konto verwendet: Ihre Daten bleiben gleich, und die neue Organisation gehört dazu.',
-    en: 'We used the account you already had: its details stay the same, and the new organization is yours.',
-    es: 'Usamos la cuenta que ya tenías: sus datos siguen iguales y la nueva organización es tuya.',
-    fr: 'Nous avons utilisé votre compte existant : ses données restent les mêmes et la nouvelle organisation est à vous.',
-    it: 'Abbiamo usato l’account che avevi già: i suoi dati restano uguali e la nuova organizzazione è tua.',
-    'pt-br':
-      'Usamos a conta que você já tinha: os dados dela continuam os mesmos, e a nova organização é sua.',
-  },
-  title: {
-    de: 'Sie hatten bereits ein Konto',
-    en: 'You already had an account',
-    es: 'Ya tenías una cuenta',
-    fr: 'Vous aviez déjà un compte',
-    it: 'Avevi già un account',
-    'pt-br': 'Você já tinha uma conta',
-  },
-}
-
-/** A sign-up the account may already exist for: a code or a provider proves whose it is. */
-function accountMayExist(features: Features): boolean {
-  const proved =
-    features.has('sign_up_email_code') ||
-    features.has('sign_up_phone_code') ||
-    features.has('sign_in_social')
-
-  return features.has('company') && features.has('open_sign_up') && proved
-}
-
+/** The brand panel beside a split sign-in — a line of welcome and one muted line — and the footer's copyright. */
 const BRAND_PANEL: CopyTree = {
   copyright: {
     de: '© {year} {brand}',
@@ -1138,7 +1100,7 @@ function appCopy(
           ? {
               createAccount: wordsWhen(
                 (features) =>
-                  features.has('company') && features.has('open_sign_up'),
+                  features.has('company') && features.has('sign_up_form'),
                 CREATE_ACCOUNT,
               ),
               signInAgain: SIGN_IN_AGAIN,
@@ -1163,7 +1125,6 @@ function appCopy(
       },
       ...(kind === 'auth'
         ? {
-            accountExisted: wordsWhen(accountMayExist, ACCOUNT_EXISTED),
             brand: BRAND_PANEL,
             codeExpired: wordsWhen(
               (features) =>

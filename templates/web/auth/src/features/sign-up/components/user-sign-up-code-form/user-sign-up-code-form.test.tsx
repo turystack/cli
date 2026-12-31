@@ -1,9 +1,5 @@
 // turystack:file-if sign_up_email_code || sign_up_phone_code && sign_up_form
-// turystack:if company
 import { screen, waitFor } from '@testing-library/react'
-// turystack:else
-import { screen } from '@testing-library/react'
-// turystack:end
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,10 +16,8 @@ const attempt = vi.fn()
 answerWith(signUp, attempt)
 
 const copy = messages.iam.signUp.code
-// turystack:if company
 const CALLBACK =
   'http://__PRODUCT_APP__.__PROJECT__.localhost:1356/callback?code=abc'
-// turystack:end
 
 class NoResize {
   disconnect() {
@@ -70,9 +64,6 @@ describe('the codes that open an account', () => {
           phone: '+5511998877665',
           // turystack:end
         }}
-// turystack:if company
-        onAccountExisted={vi.fn()}
-// turystack:end
         onBack={vi.fn()}
         onSendAgain={vi.fn()}
         onSignedIn={vi.fn()}
@@ -113,15 +104,12 @@ describe('the codes that open an account', () => {
 
     expect(attempt).not.toHaveBeenCalled()
   })
-// turystack:if company
 
-  it('says so, instead of going on, when the codes proved an account that already existed', async () => {
+  it('sends the codes with what was typed, and follows the answer', async () => {
     const user = userEvent.setup()
-    const onAccountExisted = vi.fn()
     const onSignedIn = vi.fn()
 
     attempt.mockResolvedValue({
-      account_existed: true,
       next_action: {
         type: 'redirect',
         url: CALLBACK,
@@ -135,7 +123,9 @@ describe('the codes that open an account', () => {
           email: 'ana@acme.test',
           // turystack:end
           name: 'Ana Ribeiro',
+          // turystack:if company
           organization_name: 'Ribeiro Turismo',
+          // turystack:end
 // turystack:if sign_in_password
           password: 'Lagoa-Azul-Serena-42',
 // turystack:end
@@ -143,7 +133,6 @@ describe('the codes that open an account', () => {
           phone: '+5511998877665',
           // turystack:end
         }}
-        onAccountExisted={onAccountExisted}
         onBack={vi.fn()}
         onSendAgain={vi.fn()}
         onSignedIn={onSignedIn}
@@ -182,9 +171,11 @@ describe('the codes that open an account', () => {
     )
 
     await waitFor(() => {
-      expect(onAccountExisted).toHaveBeenCalledWith(CALLBACK)
+      expect(onSignedIn).toHaveBeenCalledWith(CALLBACK)
     })
-    expect(onSignedIn).not.toHaveBeenCalled()
+    expect(attempt.mock.lastCall?.[0].body).toMatchObject({
+      name: 'Ana Ribeiro',
+      transaction_id: 'tx_1',
+    })
   })
-// turystack:end
 })

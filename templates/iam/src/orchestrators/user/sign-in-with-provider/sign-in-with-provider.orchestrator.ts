@@ -13,7 +13,7 @@ import { omit } from '@turystack/utils'
 // turystack:end
 
 // turystack:if open_sign_up
-import type { Organization } from '@/entities/organization/index.js'
+import { Organization } from '@/entities/organization/index.js'
 import { FOUNDER_ROLE_KEY } from '@/entities/role/index.js'
 // turystack:end
 // turystack:if phone_required || !open_sign_up
@@ -22,12 +22,12 @@ import { iamExceptions } from '@/support/iam.exceptions.js'
 import type { User } from '@/entities/user/index.js'
 // turystack:if open_sign_up
 import type { SignInWithProviderOrchestratorInput, SignInWithProviderOrchestratorResult } from '@/orchestrators/user/sign-in-with-provider/sign-in-with-provider.types.js'
-import { ListCustomerMembershipsByUserIdUseCase } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
 // turystack:else
 import type { SignInWithProviderOrchestratorInput } from '@/orchestrators/user/sign-in-with-provider/sign-in-with-provider.types.js'
 // turystack:end
 // turystack:if open_sign_up
 import { CreateMembershipUseCase } from '@/use-cases/membership/create-membership/index.js'
+import { ListMembershipsByUserIdUseCase } from '@/use-cases/membership/list-memberships-by-user-id/index.js'
 import { CreateOrganizationUseCase } from '@/use-cases/organization/create-organization/index.js'
 // turystack:end
 // turystack:if open_sign_up && sign_up_phone_code
@@ -35,6 +35,9 @@ import { ConsumeOtpUseCase } from '@/use-cases/otp/consume-otp/index.js'
 // turystack:end
 // turystack:if open_sign_up
 import { GetShippedRoleUseCase } from '@/use-cases/role/get-shipped-role/index.js'
+// turystack:end
+// turystack:if open_sign_up
+import { GetSignInClientUseCase } from '@/use-cases/session/get-sign-in-client/index.js'
 // turystack:end
 // turystack:if email_verification && !sign_up_phone_code
 import { RevokeSessionsUseCase } from '@/use-cases/session/revoke-sessions/index.js'
@@ -89,8 +92,10 @@ export class SignInWithProviderOrchestrator {
     @Inject(CreateWorkspaceUseCase)
     private readonly createWorkspaceUseCase: CreateWorkspaceUseCase,
 // turystack:end
-    @Inject(ListCustomerMembershipsByUserIdUseCase)
-    private readonly listCustomerMembershipsByUserIdUseCase: ListCustomerMembershipsByUserIdUseCase,
+    @Inject(GetSignInClientUseCase)
+    private readonly getSignInClientUseCase: GetSignInClientUseCase,
+    @Inject(ListMembershipsByUserIdUseCase)
+    private readonly listMembershipsByUserIdUseCase: ListMembershipsByUserIdUseCase,
     @Inject(ChangeUserLastSignInUseCase)
     private readonly changeUserLastSignInUseCase: ChangeUserLastSignInUseCase,
     @Inject(CreateMembershipUseCase)
@@ -111,14 +116,14 @@ export class SignInWithProviderOrchestrator {
 // turystack:if phone_required && sign_up_phone_code
     const { phone } = input
     const phoneCode = input.phone_code
-    const profile = omit(input, ['locale', 'phone', 'phone_code', 'sign_up', 'time_zone', 'transaction_id'])
+    const profile = omit(input, ['locale', 'phone', 'phone_code', 'time_zone', 'transaction_id'])
 // turystack:end
 // turystack:if phone_required && !sign_up_phone_code
     const { phone } = input
-    const profile = omit(input, ['locale', 'phone', 'sign_up', 'time_zone', 'transaction_id'])
+    const profile = omit(input, ['locale', 'phone', 'time_zone', 'transaction_id'])
 // turystack:end
 // turystack:if !phone_required
-    const profile = omit(input, ['locale', 'sign_up', 'time_zone', 'transaction_id'])
+    const profile = omit(input, ['locale', 'time_zone', 'transaction_id'])
 // turystack:end
 // turystack:end
     const found = await this.findSocialUserUseCase.execute(profile, { reader })
@@ -199,7 +204,6 @@ export class SignInWithProviderOrchestrator {
     }, { reader })
 
     return {
-      account_existed: false,
       organization_id: await this.foundOrganization(userCreated, reader),
       user: userCreated,
     }
@@ -209,40 +213,39 @@ export class SignInWithProviderOrchestrator {
   }
 // turystack:if open_sign_up
 
-  // A sign-in changes nothing else; the sign-up founds an organization for an account that belongs to no customer.
+  // An account that belongs nowhere founds its organization, as a new one does; any other only signs in.
   private async signIn(
     user: User,
     input: SignInWithProviderOrchestratorInput,
     reader: ReaderOf<'system'>,
   ): Promise<SignInWithProviderOrchestratorResult> {
-    if (!input.sign_up) {
+    const client = await this.getSignInClientUseCase.execute({
+      transaction_id: input.transaction_id,
+    })
+    const foundable = Organization.isFoundableThrough(client.organization_kind)
+
+    if (!foundable) {
       return {
-        account_existed: false,
         user,
       }
     }
-
-    await this.verifySignUpClientUseCase.execute({
-      transaction_id: input.transaction_id,
-    })
 
     // The write holds the account's row: the same request sent twice waits here, and then finds the organization.
     const userSignedIn = await this.changeUserLastSignInUseCase.execute({
       user_id: user.user_id,
     }, { reader })
-    const memberships = await this.listCustomerMembershipsByUserIdUseCase.execute({
+    // Of any kind and in any state: an operator, or who is suspended, founds nothing by signing in.
+    const memberships = await this.listMembershipsByUserIdUseCase.execute({
       user_id: user.user_id,
     }, { reader })
 
     if (memberships.length > 0) {
       return {
-        account_existed: false,
         user: userSignedIn,
       }
     }
 
     return {
-      account_existed: true,
       organization_id: await this.foundOrganization(userSignedIn, reader),
       user: userSignedIn,
     }

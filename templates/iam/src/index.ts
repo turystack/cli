@@ -256,8 +256,8 @@ export type { GetMembershipScopeInput } from '@/use-cases/membership/get-members
 export { CreateMembershipUseCase } from '@/use-cases/membership/create-membership/index.js'
 export type { CreateMembershipInput } from '@/use-cases/membership/create-membership/index.js'
 // turystack:if company && open_sign_up && sign_in_social
-export { ListCustomerMembershipsByUserIdUseCase } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
-export type { ListCustomerMembershipsByUserIdInput } from '@/use-cases/membership/list-customer-memberships-by-user-id/index.js'
+export { ListMembershipsByUserIdUseCase } from '@/use-cases/membership/list-memberships-by-user-id/index.js'
+export type { ListMembershipsByUserIdInput } from '@/use-cases/membership/list-memberships-by-user-id/index.js'
 // turystack:end
 export { FindMembershipUseCase } from '@/use-cases/membership/find-membership/index.js'
 export type { FindMembershipInput } from '@/use-cases/membership/find-membership/index.js'

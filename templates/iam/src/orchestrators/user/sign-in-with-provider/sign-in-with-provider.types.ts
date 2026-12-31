@@ -22,17 +22,11 @@ export type SignInWithProviderOrchestratorInput = VerifySignUpClientInput &
 // turystack:if sign_up_phone_code
     phone_code?: OtpCode
 // turystack:end
-// turystack:if company
-    // Asked for on the sign-up: an account that belongs to no customer founds an organization.
-    sign_up?: boolean
-// turystack:end
     time_zone?: User['time_zone']
   }
 // turystack:if company
 
 export type SignInWithProviderOrchestratorResult = {
-  // The person already had an account, and it gained the organization.
-  account_existed: boolean
   // The organization founded here; none in a plain sign-in.
   organization_id?: Organization['organization_id']
   user: User

@@ -31,9 +31,6 @@ type CodeValues = z.infer<typeof codeValues>
 export function UserSignUpCodeForm({
   clientId,
   details,
-// turystack:if company
-  onAccountExisted,
-// turystack:end
   onBack,
   onSendAgain,
   onSignedIn,
@@ -61,29 +58,6 @@ export function UserSignUpCodeForm({
   async function onSubmit(values: CodeValues) {
     refusal.clear()
 
-// turystack:if company
-    let onSignedUp = onSignedIn
-
-    async function submit() {
-      const response = await signUp.mutateAsync({
-        body: {
-          ...details,
-          ...values,
-          time_zone: browserTimeZone(),
-          transaction_id: transactionId,
-        },
-      })
-
-      if (response.account_existed) {
-        onSignedUp = onAccountExisted
-      }
-
-      return response
-    }
-
-    try {
-      await completeSignIn(clientId, submit, (url) => onSignedUp(url))
-// turystack:else
     try {
       await completeSignIn(
         clientId,
@@ -98,7 +72,6 @@ export function UserSignUpCodeForm({
           }),
         onSignedIn,
       )
-// turystack:end
     } catch (error) {
       refusal.fail(error)
     }

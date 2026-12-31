@@ -151,7 +151,10 @@ describe('account (e2e)', () => {
       201,
       400,
     ])
-    expect(signedUp?.body.account_existed).toBe(true)
+    // Answered as a new account is: nothing in it says that one existed.
+    expect(Object.keys(signedUp?.body)).toEqual([
+      'next_action',
+    ])
 
     const accessToken = await flow.exchange(signedUp?.body.next_action.url)
     const { body: profile } = await requestAs(

@@ -13,14 +13,8 @@ export type SocialProviderButtonProps = {
 export type SocialSignInButtonsProps = {
   clientId: string
   invitationToken?: string // the invitation the account accepts, instead of only signing in
-// turystack:if company && open_sign_up && sign_in_apple
-  onAccountExisted?: (url: string) => void
-// turystack:end
 // turystack:if sign_in_apple
   onSignedIn: (url: string) => void
-// turystack:end
-// turystack:if company && open_sign_up
-  signUp?: boolean // on the sign-up: an account with no organization founds one
 // turystack:end
   transactionId: string
 }

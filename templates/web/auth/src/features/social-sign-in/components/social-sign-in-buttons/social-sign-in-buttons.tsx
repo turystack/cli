@@ -120,14 +120,8 @@ function SocialProviderButton({
 export function SocialSignInButtons({
   clientId,
   invitationToken,
-// turystack:if company && open_sign_up && sign_in_apple
-  onAccountExisted,
-// turystack:end
 // turystack:if sign_in_apple
   onSignedIn,
-// turystack:end
-// turystack:if company && open_sign_up
-  signUp = false,
 // turystack:end
   transactionId,
 }: SocialSignInButtonsProps) {
@@ -144,11 +138,7 @@ export function SocialSignInButtons({
   const [appleCredential, setAppleCredential] = useState<string>()
 // turystack:end
 // turystack:if sign_in_apple
-// turystack:if company && open_sign_up
-  const answer = useSocialAnswer(onSignedIn, onAccountExisted)
-// turystack:else
   const answer = useSocialAnswer(onSignedIn)
-// turystack:end
   const refusal = useRefusal({
     clientId,
     loginHint: invitationToken && invitationHint(invitationToken),
@@ -198,9 +188,6 @@ export function SocialSignInButtons({
         {
           clientId,
           invitationToken,
-// turystack:if company && open_sign_up
-          signUp,
-// turystack:end
           transactionId,
         },
       )
@@ -225,9 +212,6 @@ export function SocialSignInButtons({
         id_token: credential,
         invitationToken,
         provider: 'apple',
-// turystack:if company && open_sign_up
-        signUp,
-// turystack:end
         transactionId,
       })
     } catch (error) {
@@ -253,9 +237,6 @@ export function SocialSignInButtons({
     startSocialRedirect(setting, {
       clientId,
       invitationToken,
-// turystack:if company && open_sign_up
-      signUp,
-// turystack:end
       transactionId,
     })
   }

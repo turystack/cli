@@ -26,9 +26,6 @@ export type SignUpSentCodes = {
 export type UserSignUpCodeFormProps = {
   clientId: string
   details: SignUpDetails
-// turystack:if company
-  onAccountExisted: (url: string) => void
-// turystack:end
   onBack: () => void
   onSendAgain: (contact: string) => Promise<SentCode>
   onSignedIn: (url: string) => void

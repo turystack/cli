@@ -5,7 +5,7 @@ import { Alert, Button } from '@turystack/react-ui'
 import type { RefusalAlertProps } from '@/ui/refusal-alert/refusal-alert.types'
 
 /** What was refused, above the form, with the way out when no other try inside this sign-in can pass. */
-// turystack:if company && open_sign_up
+// turystack:if company && sign_up_form
 export function RefusalAlert({
   message,
   onSignInAgain,
@@ -34,7 +34,7 @@ export function RefusalAlert({ message, onSignInAgain }: RefusalAlertProps) {
           </Button>
         </Alert.Action>
       ) : null}
-{/* turystack:if company && open_sign_up */}
+{/* turystack:if company && sign_up_form */}
       {onSignUp ? (
         <Alert.Action>
           <Button

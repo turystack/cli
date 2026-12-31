@@ -92,7 +92,7 @@ export class SignUpOrchestrator {
         }, { reader })
       : await this.createUserUseCase.execute({
 // turystack:else
-    const user = await this.createUserUseCase.execute({
+    const userCreated = await this.createUserUseCase.execute({
 // turystack:end
 // turystack:if email_required
       email: input.email,
@@ -127,15 +127,24 @@ export class SignUpOrchestrator {
     await this.createMembershipUseCase.execute({
       organization_id: organizationCreated.organization_id,
       role_id: founder.role_id,
+// turystack:if sign_up_email_code || sign_up_phone_code
       user_id: user.user_id,
+// turystack:else
+      user_id: userCreated.user_id,
+// turystack:end
     }, { reader })
 
     return {
-// turystack:if sign_up_email_code || sign_up_phone_code
-      account_existed: account !== undefined,
+// turystack:if sign_in_password && sign_up_email_code || sign_in_password && sign_up_phone_code
+      // The code proved the account that existed: the password typed was never compared with its own.
+      method: account ? 'code' : 'password',
 // turystack:end
       organization_id: organizationCreated.organization_id,
+// turystack:if sign_up_email_code || sign_up_phone_code
       user,
+// turystack:else
+      user: userCreated,
+// turystack:end
     }
   }
 }

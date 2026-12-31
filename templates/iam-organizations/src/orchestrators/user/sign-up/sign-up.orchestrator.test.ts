@@ -164,8 +164,8 @@ describe('SignUpOrchestrator', () => {
     } = signUp()
 
     await expect(orchestrator.execute(ana)).resolves.toEqual({
-// turystack:if sign_up_email_code || sign_up_phone_code
-      account_existed: false,
+// turystack:if sign_in_password && sign_up_email_code || sign_in_password && sign_up_phone_code
+      method: 'password',
 // turystack:end
       organization_id: organization.organization_id,
       user,
@@ -268,7 +268,9 @@ describe('SignUpOrchestrator', () => {
     verifySignUpUser.execute.mockResolvedValue(user)
 
     await expect(orchestrator.execute(ana)).resolves.toEqual({
-      account_existed: true,
+// turystack:if sign_in_password
+      method: 'code',
+// turystack:end
       organization_id: organization.organization_id,
       user,
     })
@@ -459,7 +461,9 @@ describe('SignUpOrchestrator, on the database', () => {
     })
 
     expect(second).toMatchObject({
-      account_existed: true,
+// turystack:if sign_in_password
+      method: 'code',
+// turystack:end
       user: {
         ...mockUserContacts('ana@acme.test'),
         name: 'Ana Ribeiro',

@@ -3,6 +3,9 @@ import type { Organization } from '@/entities/organization/index.js'
 // turystack:if sign_up_email_code || sign_up_phone_code
 import type { OtpCode } from '@/entities/otp/index.js'
 // turystack:end
+// turystack:if sign_in_password && sign_up_email_code || sign_in_password && sign_up_phone_code
+import type { SessionMethod } from '@/entities/session/index.js'
+// turystack:end
 // turystack:if sign_in_password
 import type { Password, User } from '@/entities/user/index.js'
 // turystack:else
@@ -34,9 +37,9 @@ export type SignUpOrchestratorInput = VerifySignUpClientInput &
   }
 
 export type SignUpOrchestratorResult = {
-// turystack:if sign_up_email_code || sign_up_phone_code
-  // The person already had an account, and it gained the organization.
-  account_existed: boolean
+// turystack:if sign_in_password && sign_up_email_code || sign_in_password && sign_up_phone_code
+  // How the person proved who they are.
+  method: SessionMethod
 // turystack:end
   organization_id: Organization['organization_id']
   user: User

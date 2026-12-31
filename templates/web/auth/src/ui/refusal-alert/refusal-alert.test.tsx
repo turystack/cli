@@ -41,7 +41,7 @@ describe('RefusalAlert', () => {
 
     expect(onSignInAgain).toHaveBeenCalledTimes(1)
   })
-// turystack:if company && open_sign_up
+// turystack:if company && sign_up_form
 
   it('offers an account to who has no access to the app', async () => {
     const onSignUp = vi.fn()

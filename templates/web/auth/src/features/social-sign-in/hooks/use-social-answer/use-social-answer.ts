@@ -8,14 +8,7 @@ import { useCompleteSignIn } from '@/hooks/use-complete-sign-in/use-complete-sig
 import { browserTimeZone } from '@/support/browser-time-zone/browser-time-zone'
 
 // Sends the provider's credential: with an invitation's token it accepts the invitation, otherwise it signs in.
-// turystack:if company && open_sign_up
-export function useSocialAnswer(
-  onSignedIn: (url: string) => void,
-  onAccountExisted?: (url: string) => void,
-) {
-// turystack:else
 export function useSocialAnswer(onSignedIn: (url: string) => void) {
-// turystack:end
   const { mutateAsync: signInWithProvider } = useSignInWithProvider()
   const { mutateAsync: acceptInvitation } = useAcceptInvitation()
   const completeSignIn = useCompleteSignIn()
@@ -24,9 +17,6 @@ export function useSocialAnswer(onSignedIn: (url: string) => void) {
     function answer({
       clientId,
       invitationToken,
-// turystack:if company && open_sign_up
-      signUp,
-// turystack:end
       transactionId,
       ...credential
     }: SocialAnswer): Promise<void> {
@@ -38,37 +28,14 @@ export function useSocialAnswer(onSignedIn: (url: string) => void) {
       }
 
 // turystack:end
-// turystack:if company && open_sign_up
-      let onAnswered = onSignedIn
-
-      async function signIn() {
-        const response = await signInWithProvider({
-          body: {
-            ...body,
-            sign_up: signUp,
-          },
-        })
-
-        if (response.account_existed) {
-          onAnswered = onAccountExisted ?? onSignedIn
-        }
-
-        return response
-      }
-
-// turystack:end
       return completeSignIn(
         clientId,
         () =>
           invitationToken === undefined
 // turystack:if open_sign_up
-// turystack:if company
-            ? signIn()
-// turystack:else
             ? signInWithProvider({
                 body,
               })
-// turystack:end
             : acceptInvitation({
                 body: {
                   ...body,
@@ -92,19 +59,12 @@ export function useSocialAnswer(onSignedIn: (url: string) => void) {
                 },
               }),
 // turystack:end
-// turystack:if company && open_sign_up
-        (url) => onAnswered(url),
-// turystack:else
         onSignedIn,
-// turystack:end
       )
     },
     [
       acceptInvitation,
       completeSignIn,
-// turystack:if company && open_sign_up
-      onAccountExisted,
-// turystack:end
       onSignedIn,
       signInWithProvider,
     ],
